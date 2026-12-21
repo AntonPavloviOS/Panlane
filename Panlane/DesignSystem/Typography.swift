@@ -19,7 +19,7 @@ enum Typography {
 
 #Preview("Typography") {
     ScrollView {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: Spacing.xxLarge) {
             Text("Keep motion in frame.")
                 .font(Typography.hero)
 
@@ -45,7 +45,7 @@ enum Typography {
                 .font(Typography.timecode)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
+        .padding(Spacing.xLarge)
     }
     .foregroundStyle(Color(.textPrimary))
     .background(Color(.appBackground))
