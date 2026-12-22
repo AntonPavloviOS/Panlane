@@ -27,9 +27,13 @@ final class VideoPlaybackViewModel {
         case failed
     }
 
-    // Keep the temporary file alive for the entire playback session.
     let video: ImportedVideo
-    let player = AVPlayer()
+
+    private let driver: any PlaybackDriving
+
+    var player: AVPlayer {
+        driver.renderingPlayer
+    }
 
     private(set) var state: State = .preparing
     private(set) var currentTime: TimeInterval = 0
@@ -52,8 +56,28 @@ final class VideoPlaybackViewModel {
     @ObservationIgnored private var seekTask: Task<Void, Never>?
     @ObservationIgnored private var observation: PlaybackObservation?
 
-    init(video: ImportedVideo) {
+    init(
+        video: ImportedVideo,
+        driver: any PlaybackDriving = AVPlayer()
+    ) {
         self.video = video
+        self.driver = driver
+
+        synchronize()
+    }
+
+    // MARK: - Seek Operation
+
+    nonisolated struct SeekOperation: Sendable {
+        fileprivate let task: Task<Void, Never>
+
+        func wait() async {
+            await task.value
+        }
+    }
+
+    var pendingSeek: SeekOperation? {
+        seekTask.map { SeekOperation(task: $0) }
     }
 
     // MARK: - Playback
@@ -62,11 +86,14 @@ final class VideoPlaybackViewModel {
         switch state {
         case .playing, .waiting:
             pause()
+
         case .paused:
-            player.play()
+            driver.play()
             synchronize()
+
         case .ended:
             seek(to: .zero, resume: true)
+
         case .preparing, .scrubbing, .seeking, .failed:
             break
         }
@@ -75,71 +102,92 @@ final class VideoPlaybackViewModel {
     func pause() {
         resumeAfterScrubbing = false
         cancelSeek()
-        player.pause()
+        driver.pause()
 
-        guard state != .ended, state != .failed, state != .preparing else {
+        guard state != .ended,
+              state != .failed,
+              state != .preparing else {
             return
         }
 
-        state = .paused
-        updateCurrentTime()
+        let isAtEnd = updateCurrentTime()
+
+        state = isAtEnd ? .ended : .paused
     }
 
     // MARK: - Timeline
 
     func beginScrubbing() {
         guard canTogglePlayback else { return }
+
         resumeAfterScrubbing = showsPause
         state = .scrubbing
-        player.pause()
+        driver.pause()
     }
 
     func updateScrubbing(to seconds: TimeInterval) {
-        guard state == .scrubbing, seconds.isFinite else { return }
+        guard state == .scrubbing,
+              seconds.isFinite else {
+            return
+        }
+
         currentTime = min(max(seconds, 0), duration)
     }
 
     func endScrubbing() {
         guard state == .scrubbing else { return }
+
         let target = currentTime >= duration
             ? video.duration
-            : CMTime(seconds: currentTime, preferredTimescale: max(video.duration.timescale, 600))
-        seek(to: min(target, video.duration), resume: resumeAfterScrubbing)
+            : CMTime(
+                seconds: currentTime,
+                preferredTimescale: max(video.duration.timescale, 600)
+            )
+
+        seek(
+            to: min(target, video.duration),
+            resume: resumeAfterScrubbing
+        )
     }
 
     private func seek(to target: CMTime, resume: Bool) {
         state = .seeking
-        seekTask = Task { [weak self, player] in
-            guard !Task.isCancelled else { return }
-            let finished = await player.seek(
-                to: target,
-                toleranceBefore: .zero,
-                toleranceAfter: .zero
-            )
 
-            guard !Task.isCancelled, let self, self.state == .seeking else {
+        seekTask = Task { [weak self, driver] in
+            guard !Task.isCancelled else { return }
+
+            let finished = await driver.seekPrecisely(to: target)
+
+            guard !Task.isCancelled,
+                  let self,
+                  self.state == .seeking else {
                 return
             }
 
             self.seekTask = nil
+
             if finished, target >= self.video.duration {
                 self.finishPlayback()
                 return
             }
 
             self.state = .paused
+
             if finished, resume {
-                player.play()
+                driver.play()
             }
+
             self.synchronize()
         }
     }
 
     private func cancelSeek() {
         guard let seekTask else { return }
+
         seekTask.cancel()
         self.seekTask = nil
-        player.currentItem?.cancelPendingSeeks()
+
+        driver.cancelSeeking()
     }
 
     // MARK: - Observation
@@ -191,41 +239,60 @@ final class VideoPlaybackViewModel {
     }
 
     private func synchronize() {
-        guard let item = player.currentItem, state != .failed else { return }
-        if player.status == .failed || item.status == .failed {
+        guard state != .failed else { return }
+
+        let status = driver.playbackStatus
+
+        if status == .failed {
             fail()
             return
         }
 
-        guard item.status == .readyToPlay,
-              state != .scrubbing, state != .seeking, state != .ended else {
+        guard status == .readyToPlay,
+              state != .scrubbing,
+              state != .seeking,
+              state != .ended else {
             return
         }
 
-        updateCurrentTime()
-        switch player.timeControlStatus {
-        case .paused: state = .paused
-        case .playing: state = .playing
-        case .waitingToPlayAtSpecifiedRate: state = .waiting
-        @unknown default: state = .paused
+        let isAtEnd = updateCurrentTime()
+
+        switch driver.timeControlStatus {
+        case .paused:
+            state = isAtEnd ? .ended : .paused
+
+        case .playing:
+            state = .playing
+
+        case .waitingToPlayAtSpecifiedRate:
+            state = .waiting
+
+        @unknown default:
+            state = .paused
         }
     }
 
-    private func updateCurrentTime() {
-        let seconds = player.currentTime().seconds
-        guard seconds.isFinite else { return }
-        currentTime = min(max(seconds, 0), duration)
+    /// Returns whether the player has reached the end of the video.
+    @discardableResult
+    private func updateCurrentTime() -> Bool {
+        let time = driver.currentTime()
+
+        guard time.isNumeric else { return false }
+
+        currentTime = min(max(time.seconds, 0), duration)
+
+        return time >= video.duration
     }
 
     private func finishPlayback() {
-        player.pause()
+        driver.pause()
         currentTime = duration
         state = .ended
     }
 
     private func fail() {
         cancelSeek()
-        player.pause()
+        driver.pause()
         state = .failed
     }
 }
