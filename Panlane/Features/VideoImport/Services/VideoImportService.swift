@@ -18,17 +18,14 @@ nonisolated struct VideoImportService: VideoImporting {
     func importVideo(
         from item: PhotosPickerItem
     ) async throws -> ImportedVideo {
-        try Task.checkCancellation()
-
-        let file = try await item.loadTransferable(
-            type: TemporaryVideoFile.self
-        )
-
-        try Task.checkCancellation()
-
-        guard let file else {
-            throw VideoImportError.unsupportedRepresentation
+        let file = try await VideoFileTransfer.load { completion in
+            item.loadTransferable(
+                type: TemporaryVideoFile.self,
+                completionHandler: completion
+            )
         }
+
+        try Task.checkCancellation()
 
         return try await prepareVideo(
             from: .photoLibrary(file)
