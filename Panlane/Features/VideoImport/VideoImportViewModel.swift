@@ -48,11 +48,17 @@ final class VideoImportViewModel {
         return false
     }
 
-    // MARK: - Dependencies
+    var canRetry: Bool {
+        guard case .failed = state else {
+            return false
+        }
+
+        return retryItem != nil
+    }
 
     private let service: any VideoImporting
 
-    // MARK: - Private Properties
+    private var retryItem: PhotosPickerItem?
 
     @ObservationIgnored
     private var importTask: Task<Void, Never>?
@@ -74,6 +80,7 @@ final class VideoImportViewModel {
         from item: PhotosPickerItem
     ) -> ImportOperation {
         importTask?.cancel()
+        retryItem = nil
 
         state = .importing
 
@@ -97,6 +104,12 @@ final class VideoImportViewModel {
             }
 
             self.importTask = nil
+
+            if case .failed(let error) = result,
+               self.shouldAllowRetry(for: error) {
+                self.retryItem = item
+            }
+
             self.state = result
         }
 
@@ -105,9 +118,35 @@ final class VideoImportViewModel {
         return ImportOperation(task: task)
     }
 
+    @discardableResult
+    func retry() -> ImportOperation? {
+        guard canRetry, let retryItem else {
+            return nil
+        }
+
+        return importVideo(from: retryItem)
+    }
+
     func reset() {
         importTask?.cancel()
         importTask = nil
+        retryItem = nil
         state = .idle
+    }
+
+    private func shouldAllowRetry(for error: any Error) -> Bool {
+        guard let error = VideoImportError.classify(error) else {
+            return true
+        }
+
+        switch error {
+        case .unsupportedRepresentation,
+             .sampleVideoNotFound,
+             .missingVideoTrack,
+             .videoNotPlayable,
+             .invalidDuration,
+             .invalidDimensions:
+            return false
+        }
     }
 }

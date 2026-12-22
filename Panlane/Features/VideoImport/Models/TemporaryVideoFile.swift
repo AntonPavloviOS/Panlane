@@ -10,40 +10,72 @@ import Foundation
 import UniformTypeIdentifiers
 
 nonisolated final class TemporaryVideoFile: Transferable {
+
+    // MARK: - Properties
+
     let url: URL
 
-    private init(url: URL) {
-        self.url = url
+    private let directoryURL: URL
+
+    // MARK: - Lifecycle
+
+    private init(fileExtension: String) throws {
+        let fileManager = FileManager.default
+        let name = "Panlane-\(UUID().uuidString)"
+
+        let directory = fileManager.temporaryDirectory
+            .appending(path: name, directoryHint: .isDirectory)
+
+        try fileManager.createDirectory(
+            at: directory,
+            withIntermediateDirectories: false
+        )
+
+        var destination = directory.appending(path: name)
+
+        if !fileExtension.isEmpty {
+            destination.appendPathExtension(fileExtension)
+        }
+
+        self.directoryURL = directory
+        self.url = destination
     }
 
     deinit {
-        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: directoryURL)
     }
+
+    // MARK: - Transferable
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(importedContentType: .movie) { received in
-            try await copyVideo(from: received.file)
+            let source = received.file
+
+            return try await create(
+                fileExtension: source.pathExtension
+            ) { destination in
+                try FileManager.default.copyItem(
+                    at: source,
+                    to: destination
+                )
+            }
         }
     }
 
+    // MARK: - File Creation
+
     @concurrent
-    private static func copyVideo(
-        from source: URL
+    static func create(
+        fileExtension: String,
+        write: @Sendable (URL) throws -> Void
     ) async throws -> TemporaryVideoFile {
         try Task.checkCancellation()
 
-        let fileManager = FileManager.default
+        let file = try TemporaryVideoFile(
+            fileExtension: fileExtension
+        )
 
-        var destination = fileManager.temporaryDirectory
-            .appending(path: "Panlane-\(UUID().uuidString)")
-
-        if !source.pathExtension.isEmpty {
-            destination.appendPathExtension(source.pathExtension)
-        }
-
-        try fileManager.copyItem(at: source, to: destination)
-
-        let file = TemporaryVideoFile(url: destination)
+        try write(file.url)
 
         try Task.checkCancellation()
 

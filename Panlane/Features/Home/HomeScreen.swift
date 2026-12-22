@@ -5,13 +5,14 @@
 //  Created by Anton on 12/22/26.
 //
 
+import Foundation
 import PhotosUI
 import SwiftUI
 
 struct HomeScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var viewModel = VideoImportViewModel()
+    @State private var viewModel: VideoImportViewModel
     @State private var isVideoPickerPresented = false
     @State private var selectedVideo: PhotosPickerItem?
     @State private var overlayDelayElapsed = false
@@ -20,6 +21,30 @@ struct HomeScreen: View {
 
     private var isOverlayVisible: Bool {
         viewModel.isImporting && overlayDelayElapsed
+    }
+
+    private var isImportErrorPresented: Binding<Bool> {
+        Binding(
+            get: {
+                guard case .failed = viewModel.state else {
+                    return false
+                }
+
+                return !isVideoPickerPresented
+            },
+            set: { isPresented in
+                guard !isPresented,
+                      case .failed = viewModel.state else {
+                    return
+                }
+
+                viewModel.reset()
+            }
+        )
+    }
+
+    init(viewModel: VideoImportViewModel = VideoImportViewModel()) {
+        _viewModel = State(initialValue: viewModel)
     }
 
     var body: some View {
@@ -46,6 +71,29 @@ struct HomeScreen: View {
 
                 selectedVideo = nil
                 viewModel.importVideo(from: item)
+            }
+            .alert(
+                .videoImportErrorTitle,
+                isPresented: isImportErrorPresented
+            ) {
+                if viewModel.canRetry {
+                    Button(.commonRetry) {
+                        viewModel.retry()
+                    }
+                }
+
+                Button(.homeChooseVideo) {
+                    viewModel.reset()
+                    presentVideoPicker()
+                }
+
+                Button(.commonCancel, role: .cancel) {}
+            } message: {
+                if viewModel.canRetry {
+                    Text(.videoImportErrorMessage)
+                } else {
+                    Text(.videoImportInvalidVideo)
+                }
             }
     }
 
@@ -98,3 +146,47 @@ struct HomeScreen: View {
         }
         .environment(\.dynamicTypeSize, .accessibility5)
 }
+
+#if DEBUG
+
+private nonisolated struct PreviewVideoImportService: VideoImporting {
+
+    let error: any Error
+
+    @concurrent
+    func importVideo(
+        from item: PhotosPickerItem
+    ) async throws -> ImportedVideo {
+        try await Task.sleep(for: .seconds(1))
+
+        throw error
+    }
+}
+
+@MainActor
+private func importErrorPreview(_ error: any Error) -> some View {
+    let viewModel = VideoImportViewModel(
+        service: PreviewVideoImportService(error: error)
+    )
+
+    return HomeScreen(viewModel: viewModel)
+        .task {
+            let item = PhotosPickerItem(itemIdentifier: "preview")
+
+            viewModel.importVideo(from: item)
+        }
+}
+
+#Preview("Home - Import Error") {
+    importErrorPreview(
+        URLError(.notConnectedToInternet)
+    )
+}
+
+#Preview("Home - Invalid Video") {
+    importErrorPreview(
+        VideoImportError.invalidDuration
+    )
+}
+
+#endif
