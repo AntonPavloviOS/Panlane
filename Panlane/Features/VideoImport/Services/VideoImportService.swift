@@ -10,7 +10,7 @@ import Foundation
 import PhotosUI
 import SwiftUI
 
-nonisolated struct VideoImportService: Sendable {
+nonisolated struct VideoImportService: VideoImporting {
 
     // MARK: - Photo Library
 
