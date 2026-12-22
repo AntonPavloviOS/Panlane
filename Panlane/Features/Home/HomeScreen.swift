@@ -9,54 +9,70 @@ import PhotosUI
 import SwiftUI
 
 struct HomeScreen: View {
-    @Environment(\.accessibilityReduceMotion)
-    private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var viewModel = VideoImportViewModel()
     @State private var isVideoPickerPresented = false
-    @State private var pendingVideo: PhotosPickerItem?
+    @State private var selectedVideo: PhotosPickerItem?
+    @State private var overlayDelayElapsed = false
 
-    var body: some View {
-        HomeView(
-            onChooseVideo: presentVideoPicker
-        )
-        .disabled(viewModel.isImporting)
-        .accessibilityHidden(viewModel.isImporting)
-        .overlay {
-            if viewModel.isImporting {
-                VideoImportOverlay(
-                    onCancel: viewModel.reset
-                )
-                .transition(.opacity)
-            }
-        }
-        .animation(
-            reduceMotion ? nil : .easeInOut(duration: 0.2),
-            value: viewModel.isImporting
-        )
-        .sheet(
-            isPresented: $isVideoPickerPresented,
-            onDismiss: importPendingVideo
-        ) {
-            VideoPickerSheet { item in
-                pendingVideo = item
-            }
-        }
+    private static let overlayDelay: Duration = .milliseconds(250)
+
+    private var isOverlayVisible: Bool {
+        viewModel.isImporting && overlayDelayElapsed
     }
 
-    // MARK: - Actions
+    var body: some View {
+        HomeView(onChooseVideo: presentVideoPicker)
+            .allowsHitTesting(!viewModel.isImporting)
+            .accessibilityHidden(isOverlayVisible)
+            .overlay {
+                if isOverlayVisible {
+                    VideoImportOverlay(onCancel: viewModel.reset)
+                        .transition(.opacity)
+                }
+            }
+            .task(id: viewModel.isImporting) {
+                await updateOverlayVisibility()
+            }
+            .photosPicker(
+                isPresented: $isVideoPickerPresented,
+                selection: $selectedVideo,
+                matching: .videos,
+                preferredItemEncoding: .current
+            )
+            .onChange(of: selectedVideo) { _, item in
+                guard let item else { return }
+
+                selectedVideo = nil
+                viewModel.importVideo(from: item)
+            }
+    }
 
     private func presentVideoPicker() {
-        pendingVideo = nil
+        guard !viewModel.isImporting else { return }
+
         isVideoPickerPresented = true
     }
 
-    private func importPendingVideo() {
-        guard let item = pendingVideo else { return }
+    private func updateOverlayVisibility() async {
+        overlayDelayElapsed = false
 
-        pendingVideo = nil
+        guard viewModel.isImporting else { return }
 
-        viewModel.importVideo(from: item)
+        do {
+            try await Task.sleep(for: Self.overlayDelay)
+        } catch {
+            return
+        }
+
+        guard !Task.isCancelled, viewModel.isImporting else {
+            return
+        }
+
+        withAnimation(reduceMotion ? nil : .easeIn(duration: 0.15)) {
+            overlayDelayElapsed = true
+        }
     }
 }
 
@@ -66,7 +82,8 @@ struct HomeScreen: View {
 
 #Preview("Home - Importing") {
     HomeView(onChooseVideo: {})
-        .disabled(true)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .overlay {
             VideoImportOverlay(onCancel: {})
         }
@@ -74,7 +91,8 @@ struct HomeScreen: View {
 
 #Preview("Home - Importing - Accessibility") {
     HomeView(onChooseVideo: {})
-        .disabled(true)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .overlay {
             VideoImportOverlay(onCancel: {})
         }

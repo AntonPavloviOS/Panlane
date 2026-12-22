@@ -13,6 +13,18 @@
         }
       }
     },
+    "commonRetry" : {
+      "comment" : "Button that retries a failed operation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        }
+      }
+    },
     "homeChooseVideo" : {
       "comment" : "Button that opens the photo library to select a video.",
       "extractionState" : "manual",
@@ -61,14 +73,38 @@
         }
       }
     },
-    "videoImportConfirm" : {
-      "comment" : "Button that confirms the selected video and starts importing.",
+    "videoImportErrorMessage" : {
+      "comment" : "Message shown when a video import fails.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import"
+            "value" : "Try again or choose a different video."
+          }
+        }
+      }
+    },
+    "videoImportErrorTitle" : {
+      "comment" : "Title of the video import error alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to import video"
+          }
+        }
+      }
+    },
+    "videoImportInvalidVideo" : {
+      "comment" : "Message shown when a video fails validation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This video can’t be opened. Please choose a different video."
           }
         }
       }
