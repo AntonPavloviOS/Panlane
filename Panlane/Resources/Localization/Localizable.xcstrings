@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "homeChooseVideo" : {
+      "comment" : "Button that opens the photo library to select a video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose video"
+          }
+        }
+      }
+    },
+    "homeSubtitle" : {
+      "comment" : "Brief description of the app's core functionality.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn wide videos into vertical clips."
+          }
+        }
+      }
+    },
+    "homeTitle" : {
+      "comment" : "Main headline on the home screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep motion\nin frame."
+          }
+        }
+      }
+    },
+    "homeTrySampleVideo" : {
+      "comment" : "Button that loads the built-in sample video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try sample video"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}
