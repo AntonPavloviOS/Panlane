@@ -169,6 +169,18 @@
         }
       }
     },
+    "videoPlaybackPosition" : {
+      "comment" : "Accessibility label for the video playback timeline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback position"
+          }
+        }
+      }
+    },
     "videoPlaybackReplay" : {
       "comment" : "Button that restarts the video from the beginning.",
       "extractionState" : "manual",

@@ -65,28 +65,7 @@ struct VideoPlaybackScreen: View {
                     }
                 }
 
-            Button(action: model.togglePlayback) {
-                if model.state == .ended {
-                    Label(
-                        .videoPlaybackReplay,
-                        systemImage: "arrow.counterclockwise"
-                    )
-                } else if model.showsPause {
-                    Label(
-                        .videoPlaybackPause,
-                        systemImage: "pause.fill"
-                    )
-                } else {
-                    Label(
-                        .videoPlaybackPlay,
-                        systemImage: "play.fill"
-                    )
-                }
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            .disabled(!model.canTogglePlayback)
-            .padding(.horizontal)
-            .padding(.bottom, Spacing.small)
+            PlaybackControlsView(model: model)
         }
     }
 }
