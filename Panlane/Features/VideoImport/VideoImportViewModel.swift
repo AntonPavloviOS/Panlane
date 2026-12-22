@@ -22,6 +22,22 @@ final class VideoImportViewModel {
         case failed(any Error)
     }
 
+    // MARK: - Import Operation
+
+    nonisolated struct ImportOperation: Sendable {
+        fileprivate let task: Task<Void, Never>
+
+        var isCancelled: Bool {
+            task.isCancelled
+        }
+
+        func wait() async {
+            await task.value
+        }
+    }
+
+    // MARK: - Properties
+
     private(set) var state: State = .idle
 
     var isImporting: Bool {
@@ -53,12 +69,15 @@ final class VideoImportViewModel {
 
     // MARK: - Actions
 
-    func importVideo(from item: PhotosPickerItem) {
+    @discardableResult
+    func importVideo(
+        from item: PhotosPickerItem
+    ) -> ImportOperation {
         importTask?.cancel()
 
         state = .importing
 
-        importTask = Task { [weak self, service] in
+        let task = Task { [weak self, service] in
             let result: State
 
             do {
@@ -80,6 +99,10 @@ final class VideoImportViewModel {
             self.importTask = nil
             self.state = result
         }
+
+        importTask = task
+
+        return ImportOperation(task: task)
     }
 
     func reset() {
