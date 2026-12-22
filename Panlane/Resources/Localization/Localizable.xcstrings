@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "commonCancel" : {
+      "comment" : "Button that cancels the current operation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
     "homeChooseVideo" : {
       "comment" : "Button that opens the photo library to select a video.",
       "extractionState" : "manual",
@@ -45,6 +57,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try sample video"
+          }
+        }
+      }
+    },
+    "videoImportConfirm" : {
+      "comment" : "Button that confirms the selected video and starts importing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import"
+          }
+        }
+      }
+    },
+    "videoImportLoading" : {
+      "comment" : "Status message displayed while importing a video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing video…"
           }
         }
       }
