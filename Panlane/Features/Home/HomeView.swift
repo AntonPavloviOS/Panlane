@@ -45,12 +45,12 @@ struct HomeView: View {
     
     private var description: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            Text("Keep motion\nin frame.")
+            Text(.homeTitle)
                 .modifier(Typography.DisplayTitle())
                 .foregroundStyle(Color(.textPrimary))
                 .accessibilityAddTraits(.isHeader)
             
-            Text("Turn wide videos into vertical clips.")
+            Text(.homeSubtitle)
                 .font(Typography.body)
                 .foregroundStyle(Color(.textSecondary))
         }
@@ -59,7 +59,7 @@ struct HomeView: View {
     private var actions: some View {
         VStack(spacing: Spacing.small) {
             Button(
-                "Choose video",
+                .homeChooseVideo,
                 systemImage: "photo.on.rectangle"
             ) {
                 onChooseVideo?()
@@ -68,7 +68,7 @@ struct HomeView: View {
             .disabled(onChooseVideo == nil)
             
             Button(
-                "Try sample video",
+                .homeTrySampleVideo,
                 systemImage: "play.circle"
             ) {
                 onTrySampleVideo?()
