@@ -8,7 +8,6 @@
 import CoreGraphics
 import CoreMedia
 import Foundation
-import Observation
 import PhotosUI
 import SwiftUI
 import Testing
@@ -24,12 +23,8 @@ struct VideoImportViewModelTests {
     func initialStateIsIdle() {
         let viewModel = VideoImportViewModel()
 
+        #expect(viewModel.state.isIdle)
         #expect(!viewModel.isImporting)
-
-        guard case .idle = viewModel.state else {
-            Issue.record("Expected idle state")
-            return
-        }
     }
 
     // MARK: - Successful Import
@@ -44,29 +39,31 @@ struct VideoImportViewModelTests {
 
         let viewModel = VideoImportViewModel(service: service)
 
-        viewModel.importVideo(from: makePickerItem())
+        let operation = viewModel.importVideo(
+            from: makePickerItem()
+        )
 
-        try #require(viewModel.isImporting)
+        #expect(viewModel.isImporting)
 
-        try await waitForImport(in: viewModel)
+        await operation.wait()
 
         #expect(!viewModel.isImporting)
 
-        guard case .ready(let importedVideo) = viewModel.state else {
-            Issue.record("Expected ready state")
-            return
-        }
+        let importedVideo = try #require(
+            viewModel.state.readyVideo
+        )
 
         #expect(importedVideo.url == video.url)
         #expect(importedVideo.duration == video.duration)
         #expect(importedVideo.naturalSize == video.naturalSize)
+        #expect(importedVideo.preferredTransform == video.preferredTransform)
         #expect(importedVideo.nominalFrameRate == video.nominalFrameRate)
     }
 
     // MARK: - Failed Import
 
     @Test("Failed import preserves the original error")
-    func failedImport() async throws {
+    func failedImport() async {
         let expectedError = VideoImportError.missingVideoTrack
 
         let service = VideoImportServiceStub(
@@ -75,9 +72,11 @@ struct VideoImportViewModelTests {
 
         let viewModel = VideoImportViewModel(service: service)
 
-        viewModel.importVideo(from: makePickerItem())
+        let operation = viewModel.importVideo(
+            from: makePickerItem()
+        )
 
-        try await waitForImport(in: viewModel)
+        await operation.wait()
 
         #expect(!viewModel.isImporting)
 
@@ -92,86 +91,169 @@ struct VideoImportViewModelTests {
     // MARK: - Cancellation
 
     @Test("Cancellation error restores idle state")
-    func cancellationRestoresIdleState() async throws {
+    func cancellationRestoresIdleState() async {
         let service = VideoImportServiceStub(
             result: .failure(CancellationError())
         )
 
         let viewModel = VideoImportViewModel(service: service)
 
-        viewModel.importVideo(from: makePickerItem())
+        let operation = viewModel.importVideo(
+            from: makePickerItem()
+        )
 
-        try await waitForImport(in: viewModel)
+        await operation.wait()
 
+        #expect(viewModel.state.isIdle)
         #expect(!viewModel.isImporting)
-
-        guard case .idle = viewModel.state else {
-            Issue.record("Expected idle state after cancellation")
-            return
-        }
     }
 
     // MARK: - Reset
 
     @Test("Reset immediately restores idle state")
-    func resetRestoresIdleState() {
+    func resetRestoresIdleState() async {
         let service = VideoImportServiceStub(
             result: .success(makeVideo())
         )
 
         let viewModel = VideoImportViewModel(service: service)
 
-        viewModel.importVideo(from: makePickerItem())
+        let operation = viewModel.importVideo(
+            from: makePickerItem()
+        )
 
         #expect(viewModel.isImporting)
 
         viewModel.reset()
 
+        #expect(viewModel.state.isIdle)
         #expect(!viewModel.isImporting)
 
-        guard case .idle = viewModel.state else {
-            Issue.record("Expected idle state after reset")
+        await operation.wait()
+    }
+
+    // MARK: - Active Import Cancellation
+
+    @Test("Reset cancels an active import and ignores its late result")
+    func resetCancelsActiveImport() async throws {
+        let service = ControlledVideoImportService()
+        let viewModel = VideoImportViewModel(service: service)
+
+        var requests = service.requests.makeAsyncIterator()
+
+        let operation = viewModel.importVideo(
+            from: makePickerItem()
+        )
+
+        let pendingRequest = await requests.next()
+        let response = try #require(pendingRequest)
+
+        #expect(viewModel.isImporting)
+        #expect(!operation.isCancelled)
+
+        viewModel.reset()
+
+        #expect(operation.isCancelled)
+        #expect(viewModel.state.isIdle)
+        #expect(!viewModel.isImporting)
+
+        response.resume(returning: makeVideo())
+
+        await operation.wait()
+
+        #expect(viewModel.state.isIdle)
+        #expect(!viewModel.isImporting)
+    }
+
+    // MARK: - Concurrent Imports
+
+    @Test("Latest import wins when an earlier import finishes last")
+    func latestImportWins() async throws {
+        let service = ControlledVideoImportService()
+        let viewModel = VideoImportViewModel(service: service)
+
+        var requests = service.requests.makeAsyncIterator()
+
+        let firstVideo = makeVideo(named: "first.mov")
+        let secondVideo = makeVideo(named: "second.mov")
+
+        let firstOperation = viewModel.importVideo(
+            from: makePickerItem(id: "first")
+        )
+
+        let firstRequest = await requests.next()
+        let firstResponse = try #require(firstRequest)
+
+        let secondOperation = viewModel.importVideo(
+            from: makePickerItem(id: "second")
+        )
+
+        guard let secondResponse = await requests.next() else {
+            firstResponse.resume(returning: firstVideo)
+            await firstOperation.wait()
+
+            Issue.record("Expected a second import request")
             return
         }
+
+        #expect(firstOperation.isCancelled)
+        #expect(!secondOperation.isCancelled)
+        #expect(viewModel.isImporting)
+
+        secondResponse.resume(returning: secondVideo)
+
+        await secondOperation.wait()
+
+        #expect(viewModel.state.readyVideo?.url == secondVideo.url)
+        #expect(!viewModel.isImporting)
+
+        firstResponse.resume(returning: firstVideo)
+
+        await firstOperation.wait()
+
+        #expect(viewModel.state.readyVideo?.url == secondVideo.url)
+        #expect(!viewModel.isImporting)
     }
 
     // MARK: - Helpers
 
-    private func makePickerItem() -> PhotosPickerItem {
-        PhotosPickerItem(itemIdentifier: "test-video")
+    private func makePickerItem(
+        id: String = "test-video"
+    ) -> PhotosPickerItem {
+        PhotosPickerItem(itemIdentifier: id)
     }
 
-    private func makeVideo() -> ImportedVideo {
+    private func makeVideo(
+        named fileName: String = "test.mov"
+    ) -> ImportedVideo {
         ImportedVideo(
-            source: .sample(URL(fileURLWithPath: "/test.mov")),
+            source: .sample(
+                URL(fileURLWithPath: "/\(fileName)")
+            ),
             duration: CMTime(value: 9, timescale: 1),
             naturalSize: CGSize(width: 3840, height: 2160),
             preferredTransform: .identity,
             nominalFrameRate: 60
         )
     }
+}
 
-    private func waitForImport(
-        in viewModel: VideoImportViewModel
-    ) async throws {
-        let (stream, continuation) = AsyncStream<Void>.makeStream()
+// MARK: - State Helpers
 
-        defer { continuation.finish() }
-
-        var iterator = stream.makeAsyncIterator()
-
-        while true {
-            try Task.checkCancellation()
-
-            let isImporting = withObservationTracking {
-                viewModel.isImporting
-            } onChange: {
-                continuation.yield(())
-            }
-
-            guard isImporting else { return }
-
-            _ = await iterator.next()
+private extension VideoImportViewModel.State {
+    var isIdle: Bool {
+        if case .idle = self {
+            return true
         }
+
+        return false
+    }
+
+    var readyVideo: ImportedVideo? {
+        guard case .ready(let video) = self else {
+            return nil
+        }
+
+        return video
     }
 }
