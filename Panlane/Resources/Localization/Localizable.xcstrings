@@ -120,6 +120,90 @@
           }
         }
       }
+    },
+    "videoPlaybackErrorTitle" : {
+      "comment" : "Message shown when video playback fails.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to play video"
+          }
+        }
+      }
+    },
+    "videoPlaybackLoading" : {
+      "comment" : "Accessibility label displayed while preparing video playback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading video…"
+          }
+        }
+      }
+    },
+    "videoPlaybackPause" : {
+      "comment" : "Button that pauses video playback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "videoPlaybackPlay" : {
+      "comment" : "Button that starts video playback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        }
+      }
+    },
+    "videoPlaybackPosition" : {
+      "comment" : "Accessibility label for the video playback timeline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback position"
+          }
+        }
+      }
+    },
+    "videoPlaybackReplay" : {
+      "comment" : "Button that restarts the video from the beginning.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay"
+          }
+        }
+      }
+    },
+    "videoPlaybackTitle" : {
+      "comment" : "Navigation title of the video playback screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original video"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

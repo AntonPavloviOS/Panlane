@@ -48,6 +48,45 @@ struct HomeScreen: View {
     }
 
     var body: some View {
+        NavigationStack {
+            homeContent
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .navigationDestination(
+                    isPresented: isPlaybackPresented
+                ) {
+                    if case let .ready(video) = viewModel.state {
+                        VideoPlaybackScreen(video: video)
+                            .id(video.url)
+                    }
+                }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Navigation
+
+    private var isPlaybackPresented: Binding<Bool> {
+        Binding(
+            get: {
+                guard case .ready = viewModel.state else {
+                    return false
+                }
+
+                return !isVideoPickerPresented
+            },
+            set: { isPresented in
+                guard !isPresented,
+                      !isVideoPickerPresented,
+                      case .ready = viewModel.state else {
+                    return
+                }
+
+                viewModel.reset()
+            }
+        )
+    }
+
+    private var homeContent: some View {
         HomeView(onChooseVideo: presentVideoPicker)
             .allowsHitTesting(!viewModel.isImporting)
             .accessibilityHidden(isOverlayVisible)
