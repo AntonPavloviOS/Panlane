@@ -225,4 +225,111 @@ struct VideoCoordinateMapperTests {
         #expect(mapper.normalizedRect(from: outsideVideo) == nil)
         #expect(mapper.displayRect(from: outsideUnitRect) == nil)
     }
+    
+    // MARK: - Selection Placement
+
+    @Test("Selection is centered at the requested point")
+    func centersSelectionAtRequestedPoint() throws {
+        let mapper = try makePlacementMapper()
+
+        let rect = mapper.normalizedRect(
+            centeredAt: CGPoint(x: 200, y: 170),
+            displaySize: CGSize(width: 80, height: 90)
+        )
+
+        #expect(rect == CGRect(
+            x: 0.375,
+            y: 0.25,
+            width: 0.25,
+            height: 0.5
+        ))
+    }
+
+    @Test("Selection stays inside the top-left corner")
+    func clampsSelectionToTopLeftCorner() throws {
+        let mapper = try makePlacementMapper()
+
+        let rect = mapper.normalizedRect(
+            centeredAt: CGPoint(x: 41, y: 81),
+            displaySize: CGSize(width: 80, height: 90)
+        )
+
+        #expect(rect == CGRect(
+            x: 0,
+            y: 0,
+            width: 0.25,
+            height: 0.5
+        ))
+    }
+
+    @Test("Selection stays inside the bottom-right corner")
+    func clampsSelectionToBottomRightCorner() throws {
+        let mapper = try makePlacementMapper()
+
+        let rect = mapper.normalizedRect(
+            centeredAt: CGPoint(x: 359, y: 259),
+            displaySize: CGSize(width: 80, height: 90)
+        )
+
+        #expect(rect == CGRect(
+            x: 0.75,
+            y: 0.5,
+            width: 0.25,
+            height: 0.5
+        ))
+    }
+
+    @Test("Selection cannot exceed the video bounds")
+    func limitsSelectionSizeToVideoBounds() throws {
+        let mapper = try makePlacementMapper()
+
+        let rect = mapper.normalizedRect(
+            centeredAt: CGPoint(x: 200, y: 170),
+            displaySize: CGSize(width: 640, height: 360)
+        )
+
+        #expect(rect == CGRect(
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1
+        ))
+    }
+
+    @Test(
+        "Selection outside the video is rejected",
+        arguments: [
+            CGPoint(x: 39, y: 170),
+            CGPoint(x: 361, y: 170),
+            CGPoint(x: 200, y: 79),
+            CGPoint(x: 200, y: 261)
+        ]
+    )
+    func rejectsSelectionOutsideVideo(
+        point: CGPoint
+    ) throws {
+        let mapper = try makePlacementMapper()
+
+        let rect = mapper.normalizedRect(
+            centeredAt: point,
+            displaySize: CGSize(width: 80, height: 90)
+        )
+
+        #expect(rect == nil)
+    }
+
+    // MARK: - Placement Helpers
+
+    private func makePlacementMapper() throws -> VideoCoordinateMapper {
+        try #require(
+            VideoCoordinateMapper(
+                videoRect: CGRect(
+                    x: 40,
+                    y: 80,
+                    width: 320,
+                    height: 180
+                )
+            )
+        )
+    }
 }
