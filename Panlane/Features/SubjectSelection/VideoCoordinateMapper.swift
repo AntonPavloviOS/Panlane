@@ -72,6 +72,39 @@ nonisolated struct VideoCoordinateMapper: Sendable {
             height: end.y - start.y
         )
     }
+    
+    func normalizedRect(
+        centeredAt point: CGPoint,
+        displaySize: CGSize
+    ) -> CGRect? {
+        guard let center = normalizedPoint(from: point),
+              displaySize.width.isFinite,
+              displaySize.height.isFinite,
+              displaySize.width > 0,
+              displaySize.height > 0 else {
+            return nil
+        }
+
+        let width = min(displaySize.width / videoRect.width, 1)
+        let height = min(displaySize.height / videoRect.height, 1)
+
+        let x = min(
+            max(center.x - width / 2, 0),
+            1 - width
+        )
+
+        let y = min(
+            max(center.y - height / 2, 0),
+            1 - height
+        )
+
+        return CGRect(
+            x: x,
+            y: y,
+            width: width,
+            height: height
+        )
+    }
 
     // MARK: - Display Coordinates
 

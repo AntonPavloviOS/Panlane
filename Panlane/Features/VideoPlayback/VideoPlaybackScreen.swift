@@ -13,6 +13,10 @@ struct VideoPlaybackScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var viewModel: VideoPlaybackViewModel?
+    @State private var videoRect: CGRect = .zero
+    @State private var selection: SubjectSelection?
+
+    // MARK: - Body
 
     var body: some View {
         ZStack {
@@ -45,6 +49,11 @@ struct VideoPlaybackScreen: View {
                 viewModel?.pause()
             }
         }
+        .onChange(of: viewModel?.state) { _, state in
+            if state != .paused {
+                selection = nil
+            }
+        }
     }
 
     // MARK: - Playback Content
@@ -53,20 +62,60 @@ struct VideoPlaybackScreen: View {
         _ model: VideoPlaybackViewModel
     ) -> some View {
         VStack(spacing: Spacing.small) {
-            VideoPlayerView(player: model.player)
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity
-                )
-                .overlay {
-                    if model.state == .preparing ||
-                        model.state == .waiting {
-                        PlaybackProgressView()
-                    }
+            VideoPlayerView(player: model.player) { rect in
+                videoRect = rect
+            }
+            .overlay {
+                selectionOverlay(model)
+            }
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity
+            )
+            .overlay {
+                if model.state == .preparing ||
+                    model.state == .waiting {
+                    PlaybackProgressView()
                 }
+            }
 
             PlaybackControlsView(model: model)
         }
+    }
+
+    // MARK: - Subject Selection
+
+    @ViewBuilder
+    private func selectionOverlay(
+        _ model: VideoPlaybackViewModel
+    ) -> some View {
+        if let mapper = VideoCoordinateMapper(
+            videoRect: videoRect
+        ) {
+            SubjectSelectionOverlay(
+                mapper: mapper,
+                selection: $selection
+            ) { rect in
+                selectSubject(
+                    in: rect,
+                    using: model
+                )
+            }
+        }
+    }
+
+    private func selectSubject(
+        in rect: CGRect,
+        using model: VideoPlaybackViewModel
+    ) {
+        guard let frameTime = model.pauseAndGetCurrentTime() else {
+            return
+        }
+
+        selection = SubjectSelection(
+            normalizedRect: rect,
+            frameTime: frameTime
+        )
     }
 }
 
