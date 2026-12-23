@@ -359,3 +359,168 @@ extension VideoPlaybackViewModelTests {
         #expect(driver.playCount == 1)
     }
 }
+
+// MARK: - Subject Selection
+
+@MainActor
+extension VideoPlaybackViewModelTests {
+
+    @Test("Subject selection is unavailable while preparing")
+    func ignoresSelectionWhilePreparing() {
+        let model = makeViewModel()
+
+        let time = model.pauseAndGetCurrentTime()
+
+        #expect(time == nil)
+        #expect(model.state == .preparing)
+    }
+
+    @Test("The first video frame can be selected")
+    func selectsFirstVideoFrame() throws {
+        let driver = ControlledPlaybackDriver()
+        let model = makeViewModel(driver: driver)
+
+        let time = try #require(
+            model.pauseAndGetCurrentTime()
+        )
+
+        #expect(time == .zero)
+        #expect(model.state == .paused)
+    }
+
+    @Test(
+        "Subject selection captures the exact playback time",
+        arguments: [false, true]
+    )
+    func capturesExactSelectionTime(
+        wasPlaying: Bool
+    ) throws {
+        let driver = ControlledPlaybackDriver()
+        let model = makeViewModel(driver: driver)
+
+        if wasPlaying {
+            model.togglePlayback()
+        }
+
+        let expectedTime = CMTime(
+            value: 1001,
+            timescale: 30000
+        )
+
+        driver.simulateCurrentTime(expectedTime)
+
+        let selectedTime = try #require(
+            model.pauseAndGetCurrentTime()
+        )
+
+        #expect(selectedTime == expectedTime)
+        #expect(model.state == .paused)
+        #expect(driver.timeControlStatus == .paused)
+    }
+
+    @Test(
+        "Subject selection rejects invalid playback times",
+        arguments: [
+            CMTime.invalid,
+            CMTime.indefinite,
+            CMTime.positiveInfinity,
+            CMTime.negativeInfinity,
+            CMTime(value: -1, timescale: 600)
+        ]
+    )
+    func rejectsInvalidSelectionTime(
+        time: CMTime
+    ) {
+        let driver = ControlledPlaybackDriver()
+        let model = makeViewModel(driver: driver)
+
+        driver.simulateCurrentTime(time)
+
+        let selectedTime = model.pauseAndGetCurrentTime()
+
+        #expect(selectedTime == nil)
+    }
+
+    @Test("Subject selection rejects the video duration")
+    func rejectsSelectionAtVideoDuration() {
+        let driver = ControlledPlaybackDriver()
+        let model = makeViewModel(driver: driver)
+
+        driver.simulateCurrentTime(model.video.duration)
+
+        let time = model.pauseAndGetCurrentTime()
+
+        #expect(time == nil)
+    }
+
+    @Test("Subject selection rejects time beyond video duration")
+    func rejectsSelectionBeyondVideoDuration() {
+        let driver = ControlledPlaybackDriver()
+        let model = makeViewModel(driver: driver)
+
+        let time = CMTimeAdd(
+            model.video.duration,
+            CMTime(value: 1, timescale: 600)
+        )
+
+        driver.simulateCurrentTime(time)
+
+        let selectedTime = model.pauseAndGetCurrentTime()
+
+        #expect(selectedTime == nil)
+    }
+
+    @Test("Subject selection does not interrupt seeking")
+    func ignoresSelectionDuringSeeking() async throws {
+        let driver = ControlledPlaybackDriver()
+        let model = makeViewModel(driver: driver)
+
+        model.beginScrubbing()
+        model.updateScrubbing(to: 3.5)
+
+        let scrubbingTime = model.pauseAndGetCurrentTime()
+
+        #expect(scrubbingTime == nil)
+        #expect(model.state == .scrubbing)
+
+        model.endScrubbing()
+
+        let seek = try await driver.nextSeek(for: model)
+
+        let seekingTime = model.pauseAndGetCurrentTime()
+
+        #expect(seekingTime == nil)
+        #expect(model.state == .seeking)
+        #expect(driver.cancelCount == 0)
+
+        await seek.finish()
+
+        let selectedTime = try #require(
+            model.pauseAndGetCurrentTime()
+        )
+
+        #expect(selectedTime == CMTime(value: 7, timescale: 2))
+        #expect(model.state == .paused)
+    }
+
+    @Test("Subject selection is unavailable after playback ends")
+    func ignoresSelectionAfterPlaybackEnds() async throws {
+        let driver = ControlledPlaybackDriver()
+        let model = makeViewModel(driver: driver)
+
+        model.beginScrubbing()
+        model.updateScrubbing(to: model.duration)
+        model.endScrubbing()
+
+        let seek = try await driver.nextSeek(for: model)
+
+        await seek.finish()
+
+        #expect(model.state == .ended)
+
+        let time = model.pauseAndGetCurrentTime()
+
+        #expect(time == nil)
+        #expect(model.state == .ended)
+    }
+}

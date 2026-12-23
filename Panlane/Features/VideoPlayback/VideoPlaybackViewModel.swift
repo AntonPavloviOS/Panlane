@@ -114,6 +114,27 @@ final class VideoPlaybackViewModel {
 
         state = isAtEnd ? .ended : .paused
     }
+    
+    func pauseAndGetCurrentTime() -> CMTime? {
+        guard state == .playing || state == .paused else {
+            return nil
+        }
+
+        if state == .playing {
+            pause()
+        }
+
+        let time = driver.currentTime()
+
+        guard state == .paused,
+              time.isNumeric,
+              time >= .zero,
+              time < video.duration else {
+            return nil
+        }
+
+        return time
+    }
 
     // MARK: - Timeline
 

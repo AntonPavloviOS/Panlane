@@ -9,10 +9,15 @@ import SwiftUI
 
 struct VideoPlaybackScreen: View {
     let video: ImportedVideo
+    var onReframe: ((ImportedVideo, SubjectSelection) -> Void)? = nil
 
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var viewModel: VideoPlaybackViewModel?
+    @State private var videoRect: CGRect = .zero
+    @State private var selection: SubjectSelection?
+
+    // MARK: - Body
 
     var body: some View {
         ZStack {
@@ -33,6 +38,16 @@ struct VideoPlaybackScreen: View {
         .navigationTitle(.videoPlaybackTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.visible, for: .navigationBar)
+        .toolbar {
+            if let viewModel, viewModel.state != .failed {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(.commonReset) {
+                        selection = nil
+                    }
+                    .disabled(selection == nil)
+                }
+            }
+        }
         .task {
             if viewModel == nil {
                 viewModel = VideoPlaybackViewModel(video: video)
@@ -45,6 +60,11 @@ struct VideoPlaybackScreen: View {
                 viewModel?.pause()
             }
         }
+        .onChange(of: viewModel?.state) { _, state in
+            if state != .paused {
+                selection = nil
+            }
+        }
     }
 
     // MARK: - Playback Content
@@ -53,11 +73,14 @@ struct VideoPlaybackScreen: View {
         _ model: VideoPlaybackViewModel
     ) -> some View {
         VStack(spacing: Spacing.small) {
-            VideoPlayerView(player: model.player)
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity
-                )
+            VStack(spacing: Spacing.small) {
+                VideoPlayerView(player: model.player) { rect in
+                    videoRect = rect
+                }
+                .overlay {
+                    selectionOverlay(model)
+                }
+                .aspectRatio(video.displaySize, contentMode: .fit)
                 .overlay {
                     if model.state == .preparing ||
                         model.state == .waiting {
@@ -65,8 +88,73 @@ struct VideoPlaybackScreen: View {
                     }
                 }
 
-            PlaybackControlsView(model: model)
+                PlaybackControlsView(model: model)
+            }
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity
+            )
+
+            SubjectSelectionInstructions(
+                hasSelection: selection != nil,
+                isAtEnd: model.state == .ended
+            )
+
+            reframeButton
         }
+    }
+    
+    // MARK: - Reframe Action
+
+    private var reframeButton: some View {
+        Button(
+            .subjectSelectionReframeVideo,
+            systemImage: "viewfinder"
+        ) {
+            guard let selection else { return }
+
+            onReframe?(video, selection)
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(selection == nil || onReframe == nil)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.bottom, Spacing.small)
+    }
+
+    // MARK: - Subject Selection
+
+    @ViewBuilder
+    private func selectionOverlay(
+        _ model: VideoPlaybackViewModel
+    ) -> some View {
+        if let mapper = VideoCoordinateMapper(
+            videoRect: videoRect
+        ) {
+            SubjectSelectionOverlay(
+                mapper: mapper,
+                selection: $selection
+            ) { rect in
+                selectSubject(in: rect, using: model)
+            }
+            .accessibilityHidden(
+                model.state != .paused &&
+                model.state != .playing
+            )
+        }
+    }
+
+    private func selectSubject(
+        in rect: CGRect,
+        using model: VideoPlaybackViewModel
+    ) {
+        guard let frameTime = model.pauseAndGetCurrentTime() else {
+            return
+        }
+
+        selection = SubjectSelection(
+            normalizedRect: rect,
+            frameTime: frameTime
+        )
     }
 }
 
