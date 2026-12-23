@@ -9,6 +9,7 @@ import SwiftUI
 
 struct VideoPlaybackScreen: View {
     let video: ImportedVideo
+    var onReframe: ((ImportedVideo, SubjectSelection) -> Void)? = nil
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -37,6 +38,16 @@ struct VideoPlaybackScreen: View {
         .navigationTitle(.videoPlaybackTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.visible, for: .navigationBar)
+        .toolbar {
+            if let viewModel, viewModel.state != .failed {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(.commonReset) {
+                        selection = nil
+                    }
+                    .disabled(selection == nil)
+                }
+            }
+        }
         .task {
             if viewModel == nil {
                 viewModel = VideoPlaybackViewModel(video: video)
@@ -62,25 +73,52 @@ struct VideoPlaybackScreen: View {
         _ model: VideoPlaybackViewModel
     ) -> some View {
         VStack(spacing: Spacing.small) {
-            VideoPlayerView(player: model.player) { rect in
-                videoRect = rect
-            }
-            .overlay {
-                selectionOverlay(model)
+            VStack(spacing: Spacing.small) {
+                VideoPlayerView(player: model.player) { rect in
+                    videoRect = rect
+                }
+                .overlay {
+                    selectionOverlay(model)
+                }
+                .aspectRatio(video.displaySize, contentMode: .fit)
+                .overlay {
+                    if model.state == .preparing ||
+                        model.state == .waiting {
+                        PlaybackProgressView()
+                    }
+                }
+
+                PlaybackControlsView(model: model)
             }
             .frame(
                 maxWidth: .infinity,
                 maxHeight: .infinity
             )
-            .overlay {
-                if model.state == .preparing ||
-                    model.state == .waiting {
-                    PlaybackProgressView()
-                }
-            }
 
-            PlaybackControlsView(model: model)
+            SubjectSelectionInstructions(
+                hasSelection: selection != nil,
+                isAtEnd: model.state == .ended
+            )
+
+            reframeButton
         }
+    }
+    
+    // MARK: - Reframe Action
+
+    private var reframeButton: some View {
+        Button(
+            .subjectSelectionReframeVideo,
+            systemImage: "viewfinder"
+        ) {
+            guard let selection else { return }
+
+            onReframe?(video, selection)
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(selection == nil || onReframe == nil)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.bottom, Spacing.small)
     }
 
     // MARK: - Subject Selection

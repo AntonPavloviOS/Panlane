@@ -13,6 +13,18 @@
         }
       }
     },
+    "commonReset" : {
+      "comment" : "Button that resets the current selection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
     "commonRetry" : {
       "comment" : "Button that retries a failed operation.",
       "extractionState" : "manual",
@@ -69,6 +81,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try sample video"
+          }
+        }
+      }
+    },
+    "subjectSelectionAdjustMessage" : {
+      "comment" : "Instructions for adjusting the selection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to move. Drag a corner to resize."
+          }
+        }
+      }
+    },
+    "subjectSelectionAdjustTitle" : {
+      "comment" : "Heading shown after selecting a subject.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjust the box"
+          }
+        }
+      }
+    },
+    "subjectSelectionChooseMessage" : {
+      "comment" : "Instructions for selecting a subject.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a person or object in the video."
+          }
+        }
+      }
+    },
+    "subjectSelectionChooseTitle" : {
+      "comment" : "Heading shown before a subject is selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find your subject"
+          }
+        }
+      }
+    },
+    "subjectSelectionEndedMessage" : {
+      "comment" : "Instructions shown when playback has ended.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay the video or move the slider back to select a subject."
+          }
+        }
+      }
+    },
+    "subjectSelectionReframeVideo" : {
+      "comment" : "Button that starts automatic video reframing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reframe video"
           }
         }
       }
@@ -200,7 +284,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Original video"
+            "value" : "Select subject"
           }
         }
       }
