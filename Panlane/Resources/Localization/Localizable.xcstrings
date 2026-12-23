@@ -85,6 +85,18 @@
         }
       }
     },
+    "subjectSelectionAdjustCompactMessage" : {
+      "comment" : "Short adjustment instructions for limited vertical space.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the box or a corner."
+          }
+        }
+      }
+    },
     "subjectSelectionAdjustMessage" : {
       "comment" : "Instructions for adjusting the selection.",
       "extractionState" : "manual",
@@ -109,6 +121,18 @@
         }
       }
     },
+    "subjectSelectionChooseCompactMessage" : {
+      "comment" : "Short selection instructions for limited vertical space.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a person or object."
+          }
+        }
+      }
+    },
     "subjectSelectionChooseMessage" : {
       "comment" : "Instructions for selecting a subject.",
       "extractionState" : "manual",
@@ -129,6 +153,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find your subject"
+          }
+        }
+      }
+    },
+    "subjectSelectionEndedCompactMessage" : {
+      "comment" : "Short instructions shown when playback ends and space is limited.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay or scrub back."
           }
         }
       }

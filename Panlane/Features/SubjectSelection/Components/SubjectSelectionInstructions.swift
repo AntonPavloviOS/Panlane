@@ -27,6 +27,8 @@ struct SubjectSelectionInstructions: View {
 
             message
 
+            compactMessage
+
             ScrollView {
                 message
             }
@@ -78,7 +80,18 @@ struct SubjectSelectionInstructions: View {
     }
 
     private var message: some View {
-        Text(messageResource)
+        instructionText(messageResource)
+    }
+
+    private var compactMessage: some View {
+        instructionText(compactMessageResource)
+            .accessibilityLabel(Text(messageResource))
+    }
+
+    private func instructionText(
+        _ resource: LocalizedStringResource
+    ) -> some View {
+        Text(resource)
             .font(Typography.body)
             .foregroundStyle(Color(.textSecondary))
             .fixedSize(horizontal: false, vertical: true)
@@ -100,6 +113,16 @@ struct SubjectSelectionInstructions: View {
         return hasSelection
             ? .subjectSelectionAdjustMessage
             : .subjectSelectionChooseMessage
+    }
+
+    private var compactMessageResource: LocalizedStringResource {
+        if isAtEnd {
+            return .subjectSelectionEndedCompactMessage
+        }
+
+        return hasSelection
+            ? .subjectSelectionAdjustCompactMessage
+            : .subjectSelectionChooseCompactMessage
     }
 }
 
