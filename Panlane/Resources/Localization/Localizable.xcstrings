@@ -145,6 +145,42 @@
         }
       }
     },
+    "subjectSelectionHeight" : {
+      "comment" : "Height of the selection box relative to the video height.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selection height"
+          }
+        }
+      }
+    },
+    "subjectSelectionHorizontalPosition" : {
+      "comment" : "Horizontal position of the selection box relative to the left edge of the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontal position"
+          }
+        }
+      }
+    },
+    "subjectSelectionPlaceBox" : {
+      "comment" : "Accessibility action that creates a selection box in the center of the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place selection in center"
+          }
+        }
+      }
+    },
     "subjectSelectionReframeVideo" : {
       "comment" : "Button that starts automatic video reframing.",
       "extractionState" : "manual",
@@ -153,6 +189,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reframe video"
+          }
+        }
+      }
+    },
+    "subjectSelectionVerticalPosition" : {
+      "comment" : "Vertical position of the selection box relative to the top edge of the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertical position"
+          }
+        }
+      }
+    },
+    "subjectSelectionWidth" : {
+      "comment" : "Width of the selection box relative to the video width.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selection width"
           }
         }
       }

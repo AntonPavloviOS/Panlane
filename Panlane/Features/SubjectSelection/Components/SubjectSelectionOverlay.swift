@@ -16,6 +16,16 @@ struct SubjectSelectionOverlay: View {
     let onSelect: (CGRect) -> Void
 
     @GestureState private var dragPreview: SubjectSelection?
+    
+    private var normalizedMinimumBoxSize: CGSize {
+        let rect = mapper.videoRect
+        let side = CGFloat(Metrics.minimumSelectionSide)
+
+        return CGSize(
+            width: min(1, side / rect.width),
+            height: min(1, side / rect.height)
+        )
+    }
 
     // MARK: - Metrics
 
@@ -50,6 +60,21 @@ struct SubjectSelectionOverlay: View {
                 selectionBox(in: rect)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+            }
+        }
+        .accessibilityRepresentation {
+            SubjectSelectionAccessibilityControls(
+                selection: $selection,
+                minimumSize: normalizedMinimumBoxSize
+            ) {
+                let rect = mapper.videoRect
+
+                select(
+                    at: CGPoint(
+                        x: rect.midX,
+                        y: rect.midY
+                    )
+                )
             }
         }
     }

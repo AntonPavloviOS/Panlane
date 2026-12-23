@@ -134,11 +134,12 @@ struct VideoPlaybackScreen: View {
                 mapper: mapper,
                 selection: $selection
             ) { rect in
-                selectSubject(
-                    in: rect,
-                    using: model
-                )
+                selectSubject(in: rect, using: model)
             }
+            .accessibilityHidden(
+                model.state != .paused &&
+                model.state != .playing
+            )
         }
     }
 
