@@ -10,8 +10,9 @@ on-device object tracking.
 
 > **Early development**
 >
-> Video import, validation and playback are implemented.
-> Interactive subject selection is the next development milestone.
+> Video import, validation, playback, interactive subject selection
+> and on-device object tracking are implemented.
+> Smooth automatic reframing is the next development milestone.
 
 ## Preview
 
@@ -53,6 +54,15 @@ without requiring a backend or third-party AI services.
 - Playback state restoration after seeking
 - Automatic pause when the app becomes inactive
 
+### Subject Selection and Object Tracking
+
+- Interactive subject selection
+- On-device object tracking using Apple Vision
+- Frame-by-frame subject position analysis
+- Asynchronous tracking with progress reporting
+- Tracking cancellation support
+- Tracking result visualization
+
 ### User Interface
 
 - Adaptive SwiftUI layouts
@@ -73,6 +83,7 @@ dependency injection.
 | Home | Home screen, video selection and navigation |
 | VideoImport | File management, metadata extraction and validation |
 | VideoPlayback | Playback state, timeline controls and AVPlayer integration |
+| ObjectTracking | Subject tracking, frame analysis and tracking results |
 | Resources | Asset catalogs and localization |
 
 ### Engineering Decisions
@@ -85,7 +96,10 @@ dependency injection.
   deterministic testing.
 - **Resource management** — Automatic temporary file cleanup and
   explicit playback observer removal.
+- **Privacy** — On-device video processing without external AI services.
 - **Localization** — String Catalogs with generated type-safe symbols.
+- **Continuous integration** — Automated builds, unit tests and coverage
+  reporting through GitHub Actions.
 
 ## Technology Stack
 
@@ -95,12 +109,13 @@ dependency injection.
 | SwiftUI | User interface and navigation | In use |
 | UIKit | AVPlayerLayer integration | In use |
 | PhotosUI | Video selection | In use |
-| AVFoundation | Video metadata and playback | In use |
+| AVFoundation | Video processing and playback | In use |
 | Core Media | Media timing and duration | In use |
+| Vision | On-device object tracking | In use |
 | Swift Concurrency | Asynchronous operations | In use |
 | Observation | UI state management | In use |
 | Swift Testing | Unit and integration tests | In use |
-| Vision | On-device object tracking | Planned |
+| GitHub Actions | Continuous integration | In use |
 | XCTest | UI automation tests | Planned |
 
 ## Development Environment
@@ -132,10 +147,22 @@ Replace the file path with the location of your video.
 
 ## Testing
 
-The project uses Swift Testing to verify video import and playback
-behavior.
+The project uses Swift Testing to verify video import, playback
+and object tracking behavior.
 
-Test coverage includes:
+### Test Metrics
+
+| Metric | Baseline |
+| --- | --- |
+| Tests | 110 |
+| Test suites | 15 |
+| Line coverage (Panlane.app) | 51.97% |
+| Test framework | Swift Testing |
+
+Metrics reflect the initial successful CI baseline and may change
+as the project evolves.
+
+### Test Coverage
 
 - Video metadata and orientation handling
 - Temporary file lifecycle
@@ -145,12 +172,84 @@ Test coverage includes:
 - Timeline scrubbing and boundary conditions
 - Interrupted and cancelled seek operations
 - Playback error handling
+- Object tracking behavior
 
 Controlled test doubles allow asynchronous operations to be
 completed in a specific order, making race conditions reproducible
 without relying on artificial delays.
 
 Run the test suite in Xcode using `⌘ + U`.
+
+### Running Tests from the Command Line
+
+```bash
+xcodebuild test \
+  -project Panlane.xcodeproj \
+  -scheme Panlane \
+  -testPlan Panlane \
+  -configuration Debug \
+  -destination 'platform=iOS Simulator,name=iPhone 17e,OS=27.2' \
+  -only-testing:PanlaneTests \
+  -enableCodeCoverage YES \
+  -parallel-testing-enabled NO \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+## Continuous Integration
+
+Panlane uses GitHub Actions to automatically validate code changes
+before they are merged into the main branch.
+
+### CI Pipeline
+
+The workflow runs on pull requests targeting `main` and pushes
+to `main`.
+
+| Configuration | Value |
+| --- | --- |
+| Runner | xcode-27 (ARM64) |
+| Xcode | 27.2 |
+| Simulator | iPhone 17e |
+| Simulator OS | iOS 27.2 |
+| Build configuration | Debug |
+| Test target | PanlaneTests |
+| Code coverage | Enabled |
+| Code signing | Disabled |
+
+Each workflow run performs the following steps:
+
+1. Checks out the repository.
+2. Selects the required Xcode version.
+3. Verifies available simulators.
+4. Builds the application and runs unit tests.
+5. Generates a code coverage report.
+6. Uploads test results and coverage reports as workflow artifacts.
+
+### CI Artifacts
+
+| Artifact | Description |
+| --- | --- |
+| test-results | Xcode test result bundle (`.xcresult`) |
+| code-coverage | Code coverage report (`coverage.txt`) |
+
+Workflow runs and downloadable artifacts are available in the
+[Actions](https://github.com/AntonPavloviOS/Panlane/actions) tab.
+
+### Branch Protection
+
+The default branch is protected by a GitHub ruleset.
+
+- Pull requests are required before merging.
+- The Build & Test status check must pass.
+- Branches must be up to date before merging.
+- Review conversations must be resolved.
+- Squash merging maintains a linear commit history.
+- Force pushes and branch deletion are blocked.
+
+### Continuous Delivery
+
+Automated distribution through TestFlight is planned for a future
+development milestone.
 
 ## Roadmap
 
@@ -162,11 +261,17 @@ Run the test suite in Xcode using `⌘ + U`.
 - [x] Localization infrastructure
 - [x] Video import and validation
 - [x] Video playback and timeline scrubbing
-- [ ] Interactive subject selection
-- [ ] On-device object tracking
+- [x] Interactive subject selection
+- [x] On-device object tracking
+- [x] GitHub Actions CI pipeline
+- [x] Automated unit testing
+- [x] Code coverage reporting
+- [x] Branch protection
 - [ ] Smooth automatic reframing
 - [ ] Side-by-side crop comparison
 - [ ] Vertical video export (9:16)
 - [ ] Built-in sample video
 - [ ] Performance optimization
+- [ ] Automated UI testing
+- [ ] Automated TestFlight distribution
 - [ ] App Store release
