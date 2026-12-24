@@ -15,6 +15,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: xcode-27
+    timeout-minutes: 10
+
+    env:
+      SWIFTLINT_VERSION: "0.65.1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Install SwiftLint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$SWIFTLINT_VERSION" \
+            --repo realm/SwiftLint \
+            --pattern 'SwiftLintBinary.artifactbundle.zip' \
+            --dir "$RUNNER_TEMP"
+
+          unzip -q "$RUNNER_TEMP/SwiftLintBinary.artifactbundle.zip" \
+            -d "$RUNNER_TEMP/swiftlint"
+
+          SWIFTLINT_BIN="$RUNNER_TEMP/swiftlint/SwiftLintBinary.artifactbundle/macos/swiftlint"
+
+          chmod +x "$SWIFTLINT_BIN"
+
+          echo "$(dirname "$SWIFTLINT_BIN")" >> "$GITHUB_PATH"
+
+      - name: Verify SwiftLint version
+        run: |
+          swiftlint version
+          test "$(swiftlint version)" = "$SWIFTLINT_VERSION"
+
+      - name: Run SwiftLint
+        run: swiftlint lint --strict --reporter github-actions-logging
+
   build-and-test:
     name: Build & Test
     runs-on: xcode-27
@@ -43,6 +86,8 @@ jobs:
             -only-testing:PanlaneTests \
             -enableCodeCoverage YES \
             -parallel-testing-enabled NO \
+            -disableAutomaticPackageResolution \
+            -skipPackagePluginValidation \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO
 
