@@ -13,6 +13,18 @@
         }
       }
     },
+    "commonDone" : {
+      "comment" : "Button that closes the current screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
     "commonReset" : {
       "comment" : "Button that resets the current selection.",
       "extractionState" : "manual",
@@ -81,6 +93,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try sample video"
+          }
+        }
+      }
+    },
+    "objectTrackingAction" : {
+      "comment" : "Button that starts subject tracking.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Track subject"
+          }
+        }
+      }
+    },
+    "objectTrackingAnalyzing" : {
+      "comment" : "Status displayed during video analysis.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracking subject…"
+          }
+        }
+      }
+    },
+    "objectTrackingEndLabel" : {
+      "comment" : "Label preceding the tracking cutoff time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracked until"
+          }
+        }
+      }
+    },
+    "objectTrackingErrorMessage" : {
+      "comment" : "Message displayed when tracking fails.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again or adjust your selection."
+          }
+        }
+      }
+    },
+    "objectTrackingErrorTitle" : {
+      "comment" : "Title of the tracking error screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to track subject"
+          }
+        }
+      }
+    },
+    "objectTrackingSelectionHint" : {
+      "comment" : "Guidance when the subject cannot be tracked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a clearer frame or a tighter box."
+          }
+        }
+      }
+    },
+    "objectTrackingTitle" : {
+      "comment" : "Navigation title of the tracking screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracking"
+          }
+        }
+      }
+    },
+    "objectTrackingUnsupported" : {
+      "comment" : "Message displayed for unsupported video orientations.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This video’s orientation isn’t supported. Choose another video."
           }
         }
       }
