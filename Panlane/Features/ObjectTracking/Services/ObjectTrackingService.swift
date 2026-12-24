@@ -7,6 +7,9 @@
 
 import CoreGraphics
 import CoreMedia
+#if targetEnvironment(simulator)
+import CoreML
+#endif
 import Vision
 
 nonisolated struct ObjectTrackingService: ObjectTracking {
@@ -31,7 +34,7 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             throw ObjectTrackingError.unsupportedOrientation
         }
 
-        let session = TrackingSession(selection: selection)
+        let session = try TrackingSession(selection: selection)
 
         try await VideoFrameReader().readFrames(
             from: video,
@@ -55,10 +58,10 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
 
 private actor TrackingSession {
 
-    private let request: TrackObjectRequest
+    private var request: TrackObjectRequest
     private var builder: ForwardTrackBuilder
 
-    init(selection: SubjectSelection) {
+    init(selection: SubjectSelection) throws {
         let request = TrackObjectRequest(
             detectedObject: VisionObservationMapper.initialObservation(
                 for: selection
@@ -68,13 +71,27 @@ private actor TrackingSession {
 
         builder = ForwardTrackBuilder(
             selection: selection,
-            warmupFrames: max(
-                1,
-                Int(request.minimumLatencyFrameCount)
-            )
+            warmupFrames: max(1, Int(request.minimumLatencyFrameCount))
         )
 
         self.request = request
+
+        #if targetEnvironment(simulator)
+        // Automatic device selection can crash Vision on the
+        // first frame in Simulator.
+        let devices = MLComputeDevice.allComputeDevices
+
+        guard let cpu = devices.first(where: {
+            if case .cpu = $0 { return true }
+            return false
+        }) else {
+            throw VisionError.unsupportedComputeDevice(
+                "CPU unavailable in Simulator"
+            )
+        }
+
+        self.request.setComputeDevice(cpu, for: .main)
+        #endif
     }
 
     func process(
@@ -91,9 +108,7 @@ private actor TrackingSession {
         try builder.append(
             at: time,
             rect: observation.map {
-                VisionObservationMapper.normalizedVideoRect(
-                    from: $0
-                )
+                VisionObservationMapper.normalizedVideoRect(from: $0)
             },
             confidence: observation?.confidence ?? 0
         )
@@ -101,7 +116,6 @@ private actor TrackingSession {
 
     func finish(at end: CMTime) throws -> SubjectTrack {
         try Task.checkCancellation()
-
         return try builder.finish(at: end)
     }
 }

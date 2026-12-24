@@ -15,20 +15,8 @@ import Testing
 @Suite("Object tracking")
 struct ObjectTrackingServiceTests {
 
-    private nonisolated static var isSimulator: Bool {
-        #if targetEnvironment(simulator)
-        return true
-        #else
-        return false
-        #endif
-    }
-
     @Test(
         "Follows the marker from the start and midpoint",
-        .disabled(
-            if: ObjectTrackingServiceTests.isSimulator,
-            "Vision tracking crashes on Simulator. Run on a physical device."
-        ),
         .serialized,
         arguments: [0, 25]
     )
