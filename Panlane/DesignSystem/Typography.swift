@@ -15,7 +15,7 @@ enum Typography {
     static let button: Font = .headline
     static let caption: Font = .footnote
     static let timecode: Font = .footnote.monospacedDigit()
-    
+
     struct DisplayTitle: ViewModifier {
         @ScaledMetric(relativeTo: .largeTitle)
         private var size: CGFloat = 40

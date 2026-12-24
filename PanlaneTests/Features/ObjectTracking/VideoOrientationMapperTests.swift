@@ -54,6 +54,7 @@ struct VideoOrientationMapperTests {
     }
 
     private func orientation(
+        // swiftlint:disable:next identifier_name
         _ a: CGFloat, _ b: CGFloat, _ c: CGFloat, _ d: CGFloat
     ) -> CGImagePropertyOrientation? {
         VideoOrientationMapper.orientation(

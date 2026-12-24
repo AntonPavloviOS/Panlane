@@ -266,7 +266,10 @@ extension VideoImportViewModelTests {
 
     @Test("Retry imports the same video after a temporary failure")
     func retryImportsSameVideo() async throws {
-        let (viewModel, service, item) = try await makeRetryableFailure()
+        let context = try await makeRetryableFailure()
+        let viewModel = context.viewModel
+        let service = context.service
+        let item = context.item
 
         let operation = try #require(viewModel.retry())
 
@@ -314,7 +317,7 @@ extension VideoImportViewModelTests {
 
     @Test("Reset clears the pending retry")
     func resetClearsRetry() async throws {
-        let (viewModel, _, _) = try await makeRetryableFailure()
+        let viewModel = try await makeRetryableFailure().viewModel
 
         viewModel.reset()
 
@@ -325,7 +328,9 @@ extension VideoImportViewModelTests {
 
     @Test("Retry is unavailable while importing")
     func retryUnavailableWhileImporting() async throws {
-        let (viewModel, service, _) = try await makeRetryableFailure()
+        let context = try await makeRetryableFailure()
+        let viewModel = context.viewModel
+        let service = context.service
 
         let operation = try #require(viewModel.retry())
 
@@ -344,7 +349,10 @@ extension VideoImportViewModelTests {
 
     @Test("A successful import of another video clears the previous retry")
     func retryUnavailableAfterSuccess() async throws {
-        let (viewModel, service, firstItem) = try await makeRetryableFailure()
+        let context = try await makeRetryableFailure()
+        let viewModel = context.viewModel
+        let service = context.service
+        let firstItem = context.item
 
         let secondItem = PhotosPickerItem(
             itemIdentifier: "second-video"
@@ -359,7 +367,7 @@ extension VideoImportViewModelTests {
         #expect(!viewModel.canRetry)
         #expect(viewModel.retry() == nil)
     }
-    
+
     // MARK: - AVFoundation Errors
 
     @Test(
@@ -429,15 +437,16 @@ extension VideoImportViewModelTests {
         #expect(viewModel.canRetry)
     }
 
-    private func makeRetryableFailure() async throws -> (
-        viewModel: VideoImportViewModel,
-        service: RetryVideoImportService,
-        item: PhotosPickerItem
-    ) {
+    private struct RetryContext {
+        let viewModel: VideoImportViewModel
+        let service: RetryVideoImportService
+        let item: PhotosPickerItem
+    }
+
+    private func makeRetryableFailure() async throws -> RetryContext {
         let service = RetryVideoImportService(
             video: makeVideo(named: "retry.mov")
         )
-
         let viewModel = VideoImportViewModel(service: service)
         let item = PhotosPickerItem(itemIdentifier: "first-video")
 
@@ -445,6 +454,10 @@ extension VideoImportViewModelTests {
 
         try #require(viewModel.canRetry)
 
-        return (viewModel, service, item)
+        return RetryContext(
+            viewModel: viewModel,
+            service: service,
+            item: item
+        )
     }
 }

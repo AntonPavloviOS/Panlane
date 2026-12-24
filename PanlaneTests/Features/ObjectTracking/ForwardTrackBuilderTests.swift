@@ -46,9 +46,9 @@ struct ForwardTrackBuilderTests {
             confidence: 0.002
         )
 
-        for t in [4240, 4280, 4320, 4360] {
+        for timestamp in [4240, 4280, 4320, 4360] {
             try builder.append(
-                at: ms(Int64(t)),
+                at: ms(Int64(timestamp)),
                 rect: edge,
                 confidence: 0.001
             )
@@ -133,9 +133,9 @@ struct ForwardTrackBuilderTests {
         let scale = CMTimeScale(fps)
         let start = CMTime(value: 1, timescale: scale)
 
-        for i in 1...(fps / 5) {
+        for frameIndex in 1...(fps / 5) {
             let time = CMTime(
-                value: Int64(i),
+                value: Int64(frameIndex),
                 timescale: scale
             )
 
@@ -177,9 +177,9 @@ struct ForwardTrackBuilderTests {
             confidence: 0.91
         )
 
-        for t in [40, 80, 120, 160, 200] {
+        for timestamp in [40, 80, 120, 160, 200] {
             try builder.append(
-                at: ms(Int64(t)),
+                at: ms(Int64(timestamp)),
                 rect: nil,
                 confidence: 0
             )

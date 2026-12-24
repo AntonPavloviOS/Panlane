@@ -10,23 +10,23 @@ import SwiftUI
 struct HomeView: View {
     var onChooseVideo: (() -> Void)?
     var onTrySampleVideo: (() -> Void)?
-    
+
     var body: some View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     PanlaneLogo()
                         .padding(.horizontal, Spacing.xLarge)
-                    
+
                     Spacer(minLength: 0)
-                    
+
                     HomeHeroView()
-                    
+
                     description
                         .padding(.horizontal, Spacing.xLarge)
-                    
+
                     Spacer(minLength: Spacing.xxLarge)
-                    
+
                     actions
                         .padding(.horizontal, Spacing.xLarge)
                 }
@@ -42,20 +42,20 @@ struct HomeView: View {
         .background(Color(.appBackground).ignoresSafeArea())
         .preferredColorScheme(.dark)
     }
-    
+
     private var description: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             Text(.homeTitle)
                 .modifier(Typography.DisplayTitle())
                 .foregroundStyle(Color(.textPrimary))
                 .accessibilityAddTraits(.isHeader)
-            
+
             Text(.homeSubtitle)
                 .font(Typography.body)
                 .foregroundStyle(Color(.textSecondary))
         }
     }
-    
+
     private var actions: some View {
         VStack(spacing: Spacing.small) {
             Button(
@@ -66,7 +66,7 @@ struct HomeView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(onChooseVideo == nil)
-            
+
             Button(
                 .homeTrySampleVideo,
                 systemImage: "play.circle"

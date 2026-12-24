@@ -33,6 +33,7 @@ nonisolated enum VideoOrientationMapper {
     }
 
     private enum Direction {
+        // swiftlint:disable:next identifier_name
         case right, down, left, up
     }
 

@@ -16,7 +16,7 @@ struct SubjectSelectionOverlay: View {
     let onSelect: (CGRect) -> Void
 
     @GestureState private var dragPreview: SubjectSelection?
-    
+
     private var normalizedMinimumBoxSize: CGSize {
         let rect = mapper.videoRect
         let side = CGFloat(Metrics.minimumSelectionSide)

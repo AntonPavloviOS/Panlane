@@ -34,7 +34,7 @@ final class ControlledPlaybackDriver: PlaybackDriving {
     func currentTime() -> CMTime {
         position
     }
-    
+
     func simulateCurrentTime(_ time: CMTime) {
         position = time
     }

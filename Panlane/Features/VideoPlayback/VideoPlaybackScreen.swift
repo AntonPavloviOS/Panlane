@@ -11,7 +11,7 @@ struct VideoPlaybackScreen: View {
 
     let video: ImportedVideo
 
-    var onReframe: ((ImportedVideo, SubjectSelection) -> Void)? = nil
+    var onReframe: ((ImportedVideo, SubjectSelection) -> Void)?
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -122,28 +122,7 @@ struct VideoPlaybackScreen: View {
                 isAtEnd: model.state == .ended
             )
 
-            Button(
-                actionTitle,
-                systemImage: "viewfinder"
-            ) {
-                guard model.state == .paused,
-                      let selection else {
-                    return
-                }
-
-                if let onReframe {
-                    onReframe(video, selection)
-                } else {
-                    tracking.startTracking(
-                        in: video,
-                        from: selection
-                    )
-                }
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(selection == nil || model.state != .paused)
-            .padding(.horizontal, Spacing.xLarge)
-            .padding(.bottom, Spacing.small)
+            selectionActionButton(model)
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -153,5 +132,32 @@ struct VideoPlaybackScreen: View {
                 .disabled(selection == nil)
             }
         }
+    }
+
+    private func selectionActionButton(
+        _ model: VideoPlaybackViewModel
+    ) -> some View {
+        Button(
+            actionTitle,
+            systemImage: "viewfinder"
+        ) {
+            guard model.state == .paused,
+                  let selection else {
+                return
+            }
+
+            if let onReframe {
+                onReframe(video, selection)
+            } else {
+                tracking.startTracking(
+                    in: video,
+                    from: selection
+                )
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(selection == nil || model.state != .paused)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.bottom, Spacing.small)
     }
 }

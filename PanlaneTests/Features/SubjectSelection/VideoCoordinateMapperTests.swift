@@ -225,7 +225,7 @@ struct VideoCoordinateMapperTests {
         #expect(mapper.normalizedRect(from: outsideVideo) == nil)
         #expect(mapper.displayRect(from: outsideUnitRect) == nil)
     }
-    
+
     // MARK: - Selection Placement
 
     @Test("Selection is centered at the requested point")

@@ -52,11 +52,13 @@ struct VideoPlayerView: UIViewRepresentable {
 
     final class PlayerView: UIView {
 
-        override class var layerClass: AnyClass {
+        override static var layerClass: AnyClass {
             AVPlayerLayer.self
         }
 
         var playerLayer: AVPlayerLayer {
+            // The layer type is guaranteed by the layerClass override.
+            // swiftlint:disable:next force_cast
             layer as! AVPlayerLayer
         }
 
