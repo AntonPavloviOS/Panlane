@@ -87,6 +87,7 @@
       "product-type": "bundle.unit-test",
       "test-host-target": "Panlane",
       "dependencies": [
+        { "kind": "package", "package": "SwiftLintPlugins", "product-name": "SwiftLintBuildToolPlugin", "product-type": "build-tool-plugin" },
         "Panlane",
       ],
       "build-phases": [
@@ -118,6 +119,7 @@
       "product-type": "bundle.ui-testing",
       "test-host-target": "Panlane",
       "dependencies": [
+        { "kind": "package", "package": "SwiftLintPlugins", "product-name": "SwiftLintBuildToolPlugin", "product-type": "build-tool-plugin" },
         "Panlane",
       ],
       "build-phases": [
