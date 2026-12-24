@@ -8,14 +8,30 @@
 import SwiftUI
 
 struct VideoPlaybackScreen: View {
+
     let video: ImportedVideo
+
     var onReframe: ((ImportedVideo, SubjectSelection) -> Void)? = nil
 
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var viewModel: VideoPlaybackViewModel?
-    @State private var videoRect: CGRect = .zero
+    @State private var tracking = ObjectTrackingViewModel()
     @State private var selection: SubjectSelection?
+
+    private var showsTracking: Bool {
+        if case .idle = tracking.state {
+            return false
+        }
+
+        return true
+    }
+
+    private var actionTitle: LocalizedStringResource {
+        onReframe == nil
+            ? .objectTrackingAction
+            : .subjectSelectionReframeVideo
+    }
 
     // MARK: - Body
 
@@ -30,24 +46,24 @@ struct VideoPlaybackScreen: View {
                         .videoPlaybackErrorTitle,
                         systemImage: "video.slash"
                     )
+                } else if showsTracking {
+                    ObjectTrackingScreen(
+                        playback: viewModel,
+                        tracking: tracking,
+                        selection: selection
+                    )
                 } else {
-                    playbackContent(viewModel)
+                    selectionContent(viewModel)
                 }
             }
         }
-        .navigationTitle(.videoPlaybackTitle)
+        .navigationTitle(
+            showsTracking
+                ? Text(.objectTrackingTitle)
+                : Text(.videoPlaybackTitle)
+        )
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.visible, for: .navigationBar)
-        .toolbar {
-            if let viewModel, viewModel.state != .failed {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(.commonReset) {
-                        selection = nil
-                    }
-                    .disabled(selection == nil)
-                }
-            }
-        }
         .task {
             if viewModel == nil {
                 viewModel = VideoPlaybackViewModel(video: video)
@@ -64,118 +80,78 @@ struct VideoPlaybackScreen: View {
             if state != .paused {
                 selection = nil
             }
+
+            if state == .failed {
+                tracking.reset()
+            }
+        }
+        .onDisappear {
+            tracking.reset()
         }
     }
 
-    // MARK: - Playback Content
+    // MARK: - Subject Selection
 
-    private func playbackContent(
+    private func selectionContent(
         _ model: VideoPlaybackViewModel
     ) -> some View {
-        VStack(spacing: Spacing.small) {
-            VStack(spacing: Spacing.small) {
-                VideoPlayerView(player: model.player) { rect in
-                    videoRect = rect
-                }
-                .overlay {
-                    selectionOverlay(model)
-                }
-                .aspectRatio(video.displaySize, contentMode: .fit)
-                .overlay {
-                    if model.state == .preparing ||
-                        model.state == .waiting {
-                        PlaybackProgressView()
-                    }
-                }
+        let canSelect = model.state == .paused ||
+            model.state == .playing
 
-                PlaybackControlsView(model: model)
+        return VStack(spacing: Spacing.small) {
+            VideoPlaybackContent(model: model) { mapper in
+                SubjectSelectionOverlay(
+                    mapper: mapper,
+                    selection: $selection
+                ) { rect in
+                    guard let time = model.pauseAndGetCurrentTime() else {
+                        return
+                    }
+
+                    selection = SubjectSelection(
+                        normalizedRect: rect,
+                        frameTime: time
+                    )
+                }
+                .allowsHitTesting(canSelect)
+                .accessibilityHidden(!canSelect)
             }
-            .frame(
-                maxWidth: .infinity,
-                maxHeight: .infinity
-            )
 
             SubjectSelectionInstructions(
                 hasSelection: selection != nil,
                 isAtEnd: model.state == .ended
             )
 
-            reframeButton
-        }
-    }
-    
-    // MARK: - Reframe Action
-
-    private var reframeButton: some View {
-        Button(
-            .subjectSelectionReframeVideo,
-            systemImage: "viewfinder"
-        ) {
-            guard let selection else { return }
-
-            onReframe?(video, selection)
-        }
-        .buttonStyle(PrimaryButtonStyle())
-        .disabled(selection == nil || onReframe == nil)
-        .padding(.horizontal, Spacing.xLarge)
-        .padding(.bottom, Spacing.small)
-    }
-
-    // MARK: - Subject Selection
-
-    @ViewBuilder
-    private func selectionOverlay(
-        _ model: VideoPlaybackViewModel
-    ) -> some View {
-        if let mapper = VideoCoordinateMapper(
-            videoRect: videoRect
-        ) {
-            SubjectSelectionOverlay(
-                mapper: mapper,
-                selection: $selection
-            ) { rect in
-                selectSubject(in: rect, using: model)
-            }
-            .accessibilityHidden(
-                model.state != .paused &&
-                model.state != .playing
-            )
-        }
-    }
-
-    private func selectSubject(
-        in rect: CGRect,
-        using model: VideoPlaybackViewModel
-    ) {
-        guard let frameTime = model.pauseAndGetCurrentTime() else {
-            return
-        }
-
-        selection = SubjectSelection(
-            normalizedRect: rect,
-            frameTime: frameTime
-        )
-    }
-}
-
-// MARK: - Loading Indicator
-
-private struct PlaybackProgressView: View {
-    @State private var isVisible = false
-    
-    var body: some View {
-        ProgressView()
-            .controlSize(.large)
-            .tint(Color.accentColor)
-            .accessibilityLabel(Text(.videoPlaybackLoading))
-            .opacity(isVisible ? 1 : 0)
-            .task {
-                do {
-                    try await Task.sleep(for: .milliseconds(250))
-                    isVisible = true
-                } catch {
+            Button(
+                actionTitle,
+                systemImage: "viewfinder"
+            ) {
+                guard model.state == .paused,
+                      let selection else {
                     return
                 }
+
+                if let onReframe {
+                    onReframe(video, selection)
+                } else {
+                    tracking.startTracking(
+                        in: video,
+                        from: selection
+                    )
+                }
             }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(selection == nil || model.state != .paused)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.small)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(.commonReset) {
+                    selection = nil
+                }
+                .disabled(selection == nil)
+            }
+        }
     }
 }
