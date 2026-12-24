@@ -17,24 +17,20 @@ concurrency:
 jobs:
   build-and-test:
     name: Build & Test
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 30
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Select simulator
+      - name: Select Xcode 27.2
         run: |
-          DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          print(next(d["udid"] for runtime in reversed(list(devices.values())) for d in runtime if d["name"].startswith("iPhone")))
-          ')
-          echo "SIMULATOR_ID=$DEVICE_ID" >> "$GITHUB_ENV"
+          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Show available simulators
+        run: xcrun simctl list devices available
 
       - name: Build and run unit tests
         run: |
@@ -43,7 +39,7 @@ jobs:
             -scheme Panlane \
             -testPlan Panlane \
             -configuration Debug \
-            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -destination 'platform=iOS Simulator,name=iPhone 17e,OS=27.2' \
             -only-testing:PanlaneTests \
             -enableCodeCoverage YES \
             -parallel-testing-enabled NO \
