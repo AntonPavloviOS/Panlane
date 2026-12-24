@@ -285,7 +285,7 @@ Workflow runs and downloadable artifacts are available in the
 The default branch is protected by a GitHub ruleset.
 
 - Pull requests are required before merging.
-- The Build & Test status check must pass.
+- Both Lint and Build & Test status checks must pass.
 - Branches must be up to date before merging.
 - Review conversations must be resolved.
 - Squash merging maintains a linear commit history.
