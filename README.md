@@ -98,8 +98,10 @@ dependency injection.
   explicit playback observer removal.
 - **Privacy** — On-device video processing without external AI services.
 - **Localization** — String Catalogs with generated type-safe symbols.
-- **Continuous integration** — Automated builds, unit tests and coverage
-  reporting through GitHub Actions.
+- **Code quality** — SwiftLint with strict CI validation and
+  dedicated configuration for test code.
+- **Continuous integration** — Automated linting, builds, unit tests
+  and coverage reporting through GitHub Actions.
 
 ## Technology Stack
 
@@ -115,6 +117,8 @@ dependency injection.
 | Swift Concurrency | Asynchronous operations | In use |
 | Observation | UI state management | In use |
 | Swift Testing | Unit and integration tests | In use |
+| SwiftLint 0.65.1 | Static analysis and code style validation | In use |
+| Swift Package Manager | Dependency and build plugin management | In use |
 | GitHub Actions | Continuous integration | In use |
 | XCTest | UI automation tests | Planned |
 
@@ -195,6 +199,29 @@ xcodebuild test \
   CODE_SIGNING_ALLOWED=NO
 ```
 
+## Code Quality
+
+Panlane uses SwiftLint to maintain consistent code style and
+identify potential issues during development.
+
+- SwiftLint 0.65.1 is pinned through Swift Package Manager.
+- The build tool plugin is enabled for all application and test targets.
+- Linting runs automatically during Xcode builds.
+- Test-specific rules are defined in a nested configuration.
+- CI runs SwiftLint in strict mode, treating warnings as errors.
+- Local rule exceptions are limited to justified implementation details.
+
+### Running SwiftLint from the Command Line
+
+With SwiftLint 0.65.1 installed, run the following command
+from the repository root:
+
+```bash
+swiftlint lint --strict
+```
+
+The root and nested configurations are discovered automatically.
+
 ## Continuous Integration
 
 Panlane uses GitHub Actions to automatically validate code changes
@@ -202,8 +229,15 @@ before they are merged into the main branch.
 
 ### CI Pipeline
 
-The workflow runs on pull requests targeting `main` and pushes
-to `main`.
+The workflow runs on pull requests targeting `main`, pushes
+to `main`, and manual dispatch.
+
+Two independent jobs run in parallel:
+
+| Job | Responsibility |
+| --- | --- |
+| Lint | Strict SwiftLint validation across all Swift targets |
+| Build & Test | Application build, unit tests and coverage reporting |
 
 | Configuration | Value |
 | --- | --- |
@@ -215,8 +249,19 @@ to `main`.
 | Test target | PanlaneTests |
 | Code coverage | Enabled |
 | Code signing | Disabled |
+| SwiftLint | 0.65.1 |
+| Lint mode | Strict |
+| Package resolution | Locked to Package.resolved |
 
-Each workflow run performs the following steps:
+The **Lint** job performs the following steps:
+
+1. Checks out the repository.
+2. Selects the required Xcode version.
+3. Downloads the pinned SwiftLint release.
+4. Verifies the installed SwiftLint version.
+5. Runs strict lint validation with GitHub Actions annotations.
+
+The **Build & Test** job performs the following steps:
 
 1. Checks out the repository.
 2. Selects the required Xcode version.
@@ -264,6 +309,7 @@ development milestone.
 - [x] Interactive subject selection
 - [x] On-device object tracking
 - [x] GitHub Actions CI pipeline
+- [x] SwiftLint integration and strict code quality checks
 - [x] Automated unit testing
 - [x] Code coverage reporting
 - [x] Branch protection
