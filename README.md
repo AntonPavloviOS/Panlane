@@ -1,5 +1,7 @@
 # Panlane
 
+[![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml)
+
 **Intelligent video reframing for iOS.**
 
 Panlane is an iPhone app designed to transform landscape videos into

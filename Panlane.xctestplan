@@ -1,0 +1,37 @@
+{
+  "configurations" : [
+    {
+      "id" : "EABDBEB7-E151-46CE-8A8F-73EC3B24482B",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "performanceAntipatternCheckerEnabled" : true,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Panlane.xcodeproj",
+      "identifier" : "3ADE7E2B30D9CAA9003047C3",
+      "name" : "Panlane"
+    },
+    "testInteropMode" : "complete"
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Panlane.xcodeproj",
+        "identifier" : "3ADE7E3830D9CAAA003047C3",
+        "name" : "PanlaneTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Panlane.xcodeproj",
+        "identifier" : "3ADE7E4230D9CAAA003047C3",
+        "name" : "PanlaneUITests"
+      }
+    }
+  ],
+  "version" : 1
+}
