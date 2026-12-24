@@ -1,0 +1,51 @@
+name: Update README Badges
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Panlane.xcodeproj/project.xcproj'
+      - 'Panlane.xcodeproj/**/Package.resolved'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/badges.yml'
+      - 'scripts/update_badges.py'
+      - 'scripts/tests/**'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-badges-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-badges:
+    name: Update Badges
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Run badge automation tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 -m unittest discover -s scripts/tests -v
+
+      - name: Generate badge metadata
+        run: python3 scripts/update_badges.py
+
+      - name: Publish badges to Gist
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.BADGE_GIST_TOKEN }}
+        run: |
+          python3 scripts/update_badges.py \
+            --gist-id 6ce07ec2a4bd5d30625eb68a4caa86ae
