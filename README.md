@@ -1,6 +1,6 @@
 # Panlane
 
-[![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml)
+[![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org) [![iOS](https://img.shields.io/badge/iOS-18.0%2B-007ACC?logo=apple&logoColor=white)](https://developer.apple.com/ios/) [![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/) [![Xcode](https://img.shields.io/badge/Xcode-27.2-147EFB?logo=xcode&logoColor=white)](https://developer.apple.com/xcode/) [![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/AntonPavloviOS/Panlane/branch/main/graph/badge.svg)](https://codecov.io/gh/AntonPavloviOS/Panlane) [![SwiftLint](https://img.shields.io/badge/SwiftLint-0.65.1-4C1)](https://github.com/realm/SwiftLint) [![Release](https://img.shields.io/github/v/release/AntonPavloviOS/Panlane?include_prereleases&label=release)](https://github.com/AntonPavloviOS/Panlane/releases)
 
 **Intelligent video reframing for iOS.**
 
@@ -160,11 +160,26 @@ and object tracking behavior.
 | --- | --- |
 | Tests | 110 |
 | Test suites | 15 |
-| Line coverage (Panlane.app) | 51.97% |
+| Xcode report coverage (Panlane.app) | 52.21% |
 | Test framework | Swift Testing |
 
-Metrics reflect the initial successful CI baseline and may change
+Metrics reflect the recorded CI baseline and may change
 as the project evolves.
+
+### Coverage Reporting
+
+Panlane exports application-only line coverage from Xcode
+result bundles to Cobertura XML for Codecov.
+
+The exporter uses the Xcode coverage archive to collect
+execution counts for individual source lines, excluding
+test targets and non-executable lines.
+
+Xcode's aggregate report and Codecov's source-line coverage
+may differ because they use different aggregation methods.
+
+Codecov provides project and patch coverage reports.
+Coverage statuses are informational and do not block merges.
 
 ### Test Coverage
 
@@ -237,7 +252,7 @@ Two independent jobs run in parallel:
 | Job | Responsibility |
 | --- | --- |
 | Lint | Strict SwiftLint validation across all Swift targets |
-| Build & Test | Application build, unit tests and coverage reporting |
+| Build & Test | Application build, unit tests, coverage reporting and Codecov upload |
 
 | Configuration | Value |
 | --- | --- |
@@ -268,7 +283,9 @@ The **Build & Test** job performs the following steps:
 3. Verifies available simulators.
 4. Builds the application and runs unit tests.
 5. Generates a code coverage report.
-6. Uploads test results and coverage reports as workflow artifacts.
+6. Exports application line coverage to Cobertura XML.
+7. Uploads coverage to Codecov using OIDC authentication.
+8. Uploads test results and coverage reports as workflow artifacts.
 
 ### CI Artifacts
 
@@ -312,6 +329,7 @@ development milestone.
 - [x] SwiftLint integration and strict code quality checks
 - [x] Automated unit testing
 - [x] Code coverage reporting
+- [x] Codecov integration
 - [x] Branch protection
 - [ ] Smooth automatic reframing
 - [ ] Side-by-side crop comparison
