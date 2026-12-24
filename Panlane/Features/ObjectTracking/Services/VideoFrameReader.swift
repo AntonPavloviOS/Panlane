@@ -22,15 +22,7 @@ nonisolated struct VideoFrameReader: Sendable {
         }
 
         try Task.checkCancellation()
-
-        guard timeRange.isValid,
-              timeRange.start.isNumeric,
-              timeRange.duration.isNumeric,
-              timeRange.start >= .zero,
-              timeRange.duration > .zero,
-              timeRange.end <= video.duration else {
-            throw VideoFrameReaderError.invalidTimeRange
-        }
+        try validateTimeRange(timeRange, duration: video.duration)
 
         let asset = AVURLAsset(url: video.url)
         let track = try await videoTrack(in: asset)
@@ -52,57 +44,11 @@ nonisolated struct VideoFrameReader: Sendable {
             }
         }
 
-        let decode: (CMSampleBuffer) throws -> (CMTime, Frame) = {
-            sampleBuffer in
-
-            let frameTime = sampleBuffer.presentationTimeStamp
-
-            guard frameTime.isNumeric else {
-                throw VideoFrameReaderError.invalidFrameTime
-            }
-
-            guard let pixelBuffer = sampleBuffer.imageBuffer else {
-                throw VideoFrameReaderError.invalidFrame
-            }
-
-            return (frameTime, try prepare(pixelBuffer))
-        }
-
-        let nextFrame: () async throws -> (CMTime, Frame)?
-
-        if #available(iOS 26.0, *) {
-            let provider = reader.outputProvider(for: output)
-
-            try reader.start()
-
-            nextFrame = {
-                guard let sample = try await provider.next() else {
-                    return nil
-                }
-
-                return try sample.withUnsafeSampleBuffer {
-                    try decode($0)
-                }
-            }
-        } else {
-            output.alwaysCopiesSampleData = false
-            reader.add(output)
-
-            guard reader.startReading() else {
-                throw reader.error
-                    ?? VideoFrameReaderError.cannotStartReading
-            }
-
-            nextFrame = {
-                try autoreleasepool {
-                    guard let sample = output.copyNextSampleBuffer() else {
-                        return nil
-                    }
-
-                    return try decode(sample)
-                }
-            }
-        }
+        let nextFrame = try makeFrameProvider(
+            reader: reader,
+            output: output,
+            prepare: prepare
+        )
 
         var hasFrames = false
 
@@ -121,12 +67,100 @@ nonisolated struct VideoFrameReader: Sendable {
             }
 
             try await onFrame(frameTime, frame)
-
             hasFrames = true
         }
 
         try Task.checkCancellation()
+        try validateReadingResult(reader, hasFrames: hasFrames)
+    }
 
+    // MARK: - Validation
+
+    private func validateTimeRange(
+        _ timeRange: CMTimeRange,
+        duration: CMTime
+    ) throws {
+        guard timeRange.isValid,
+              timeRange.start.isNumeric,
+              timeRange.duration.isNumeric,
+              timeRange.start >= .zero,
+              timeRange.duration > .zero,
+              timeRange.end <= duration else {
+            throw VideoFrameReaderError.invalidTimeRange
+        }
+    }
+
+    // MARK: - Frame Provider
+
+    private func makeFrameProvider<Frame: Sendable>(
+        reader: AVAssetReader,
+        output: AVAssetReaderTrackOutput,
+        prepare: @escaping @Sendable (CVPixelBuffer) throws -> Frame
+    ) throws -> () async throws -> (CMTime, Frame)? {
+        let decode: (CMSampleBuffer) throws -> (CMTime, Frame) = { sampleBuffer in
+            try decodeFrame(sampleBuffer, prepare: prepare)
+        }
+
+        if #available(iOS 26.0, *) {
+            let provider = reader.outputProvider(for: output)
+
+            try reader.start()
+
+            return {
+                guard let sample = try await provider.next() else {
+                    return nil
+                }
+
+                return try sample.withUnsafeSampleBuffer {
+                    try decode($0)
+                }
+            }
+        } else {
+            output.alwaysCopiesSampleData = false
+            reader.add(output)
+
+            guard reader.startReading() else {
+                throw reader.error
+                    ?? VideoFrameReaderError.cannotStartReading
+            }
+
+            return {
+                try autoreleasepool {
+                    guard let sample = output.copyNextSampleBuffer() else {
+                        return nil
+                    }
+
+                    return try decode(sample)
+                }
+            }
+        }
+    }
+
+    // MARK: - Frame Decoding
+
+    private func decodeFrame<Frame: Sendable>(
+        _ sampleBuffer: CMSampleBuffer,
+        prepare: @Sendable (CVPixelBuffer) throws -> Frame
+    ) throws -> (CMTime, Frame) {
+        let frameTime = sampleBuffer.presentationTimeStamp
+
+        guard frameTime.isNumeric else {
+            throw VideoFrameReaderError.invalidFrameTime
+        }
+
+        guard let pixelBuffer = sampleBuffer.imageBuffer else {
+            throw VideoFrameReaderError.invalidFrame
+        }
+
+        return (frameTime, try prepare(pixelBuffer))
+    }
+
+    // MARK: - Reading Result
+
+    private func validateReadingResult(
+        _ reader: AVAssetReader,
+        hasFrames: Bool
+    ) throws {
         switch reader.status {
         case .completed:
             guard hasFrames else {

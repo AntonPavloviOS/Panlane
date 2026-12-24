@@ -114,7 +114,7 @@ final class VideoPlaybackViewModel {
 
         state = isAtEnd ? .ended : .paused
     }
-    
+
     func pauseAndGetCurrentTime() -> CMTime? {
         guard state == .playing || state == .paused else {
             return nil
@@ -241,21 +241,30 @@ final class VideoPlaybackViewModel {
 
         for await event in session.events {
             guard !Task.isCancelled, observation === session else { break }
-            switch event {
-            case .changed:
-                synchronize()
-            case .tick:
-                if state == .playing {
-                    updateCurrentTime()
-                }
-            case .ended:
-                if canTogglePlayback, state != .ended {
-                    finishPlayback()
-                }
-            case .failed:
-                fail()
-            }
+            handlePlaybackEvent(event)
             if state == .failed { break }
+        }
+    }
+
+    private func handlePlaybackEvent(
+        _ event: PlaybackObservation.Event
+    ) {
+        switch event {
+        case .changed:
+            synchronize()
+
+        case .tick:
+            if state == .playing {
+                updateCurrentTime()
+            }
+
+        case .ended:
+            if canTogglePlayback, state != .ended {
+                finishPlayback()
+            }
+
+        case .failed:
+            fail()
         }
     }
 

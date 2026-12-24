@@ -105,7 +105,7 @@ struct TrackingTimelineTests {
             )
         )
 
-        let a = try #require(
+        let firstSample = try #require(
             TrackingSample(
                 frameTime: CMTime(value: 26, timescale: 25),
                 normalizedRect: first,
@@ -113,7 +113,7 @@ struct TrackingTimelineTests {
             )
         )
 
-        let b = try #require(
+        let secondSample = try #require(
             TrackingSample(
                 frameTime: CMTime(value: 30, timescale: 25),
                 normalizedRect: second,
@@ -124,7 +124,7 @@ struct TrackingTimelineTests {
         let track = try #require(
             SubjectTrack(
                 selection: selection,
-                samples: [a, b]
+                samples: [firstSample, secondSample]
             )
         )
 

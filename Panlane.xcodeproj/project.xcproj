@@ -10,6 +10,15 @@
       "Base",
     ],
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/SimplyDanny/SwiftLintPlugins",
+      "version": {
+        "version": "0.65.1",
+      },
+    },
+  ],
   "files": [
     { "kind": "folder", "path": "Panlane", "target-membership": [ "Panlane" ] },
     { "kind": "folder", "path": "PanlaneTests", "target-membership": [ "PanlaneTests" ] },
@@ -30,6 +39,9 @@
       "id": "3ADE7E2B30D9CAA9003047C3",
       "product": "Products/Panlane.app",
       "product-type": "application",
+      "dependencies": [
+        { "kind": "package", "package": "SwiftLintPlugins", "product-name": "SwiftLintBuildToolPlugin", "product-type": "build-tool-plugin" },
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
@@ -75,6 +87,7 @@
       "product-type": "bundle.unit-test",
       "test-host-target": "Panlane",
       "dependencies": [
+        { "kind": "package", "package": "SwiftLintPlugins", "product-name": "SwiftLintBuildToolPlugin", "product-type": "build-tool-plugin" },
         "Panlane",
       ],
       "build-phases": [
@@ -106,6 +119,7 @@
       "product-type": "bundle.ui-testing",
       "test-host-target": "Panlane",
       "dependencies": [
+        { "kind": "package", "package": "SwiftLintPlugins", "product-name": "SwiftLintBuildToolPlugin", "product-type": "build-tool-plugin" },
         "Panlane",
       ],
       "build-phases": [

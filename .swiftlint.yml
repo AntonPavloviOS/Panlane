@@ -1,0 +1,18 @@
+included:
+  - Panlane
+  - PanlaneTests
+  - PanlaneUITests
+
+excluded:
+  - .build
+  - DerivedData
+
+identifier_name:
+  excluded:
+    - id
+    - x
+    - y
+    - dx
+    - dy
+    - dw
+    - dh

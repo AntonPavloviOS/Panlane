@@ -250,7 +250,7 @@ extension VideoPlaybackViewModelTests {
         #expect(model.state == .playing)
         #expect(model.currentTime == 0)
     }
-    
+
     @Test(
         "Interrupted replay remains available at the end of the video",
         arguments: [false, true]

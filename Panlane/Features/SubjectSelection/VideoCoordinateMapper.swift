@@ -72,7 +72,7 @@ nonisolated struct VideoCoordinateMapper: Sendable {
             height: end.y - start.y
         )
     }
-    
+
     func normalizedRect(
         centeredAt point: CGPoint,
         displaySize: CGSize
