@@ -117,6 +117,25 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
 
+      - name: Generate test metrics
+        if: success()
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 scripts/update_test_metrics.py \
+            TestResults.xcresult
+
+      - name: Publish test metrics
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.BADGE_GIST_TOKEN }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 scripts/update_test_metrics.py \
+            TestResults.xcresult \
+            --gist-id 6ce07ec2a4bd5d30625eb68a4caa86ae
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v6

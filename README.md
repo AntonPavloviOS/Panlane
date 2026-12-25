@@ -167,14 +167,19 @@ Controlled test doubles allow asynchronous operations to be completed in a speci
 
 ### Test Metrics
 
-| Metric | Recorded Baseline |
+| Metric | Current Value |
 | --- | --- |
-| Unit tests | 110 |
-| Test suites | 15 |
-| Xcode report coverage (Panlane.app) | 52.21% |
+| Unit tests | [![Unit Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Funit-tests.json)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) |
+| Test suites | [![Test Suites](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Ftest-suites.json)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) |
+| Passed test executions | [![Test Executions](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Ftest-executions.json)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) |
+| Xcode report coverage (Panlane.app) | [![Xcode Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fxcode-coverage.json)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) |
 | Test framework | Swift Testing |
 
-The table represents a recorded baseline. Current source-line coverage is available through the Codecov badge and [Codecov dashboard](https://codecov.io/gh/AntonPavloviOS/Panlane).
+Test metrics are automatically updated after successful unit test runs on the `main` branch.
+
+Unit tests represent unique test cases, while passed test executions include individual parameterized test runs. UI tests and Python automation tests are excluded.
+
+Current source-line coverage is also available through the Codecov badge and [Codecov dashboard](https://codecov.io/gh/AntonPavloviOS/Panlane).
 
 <details>
 <summary><strong>Test Coverage Areas</strong></summary>
@@ -263,7 +268,7 @@ Two independent jobs run in parallel:
 | Job | Responsibility |
 | --- | --- |
 | Lint | Strict SwiftLint validation across all Swift targets |
-| Build & Test | Application build, unit tests, coverage reporting and Codecov upload |
+| Build & Test | Application build, unit tests, coverage reporting, Codecov upload and test metrics |
 
 <details>
 <summary><strong>CI Configuration</strong></summary>
@@ -306,7 +311,9 @@ See the [CI workflow](.github/workflows/ci.yml) for the current configuration.
 5. Generate an Xcode coverage report.
 6. Export application line coverage to Cobertura XML.
 7. Upload coverage to Codecov using OIDC authentication.
-8. Upload test results and coverage reports as workflow artifacts.
+8. Generate dynamic test metrics from the Xcode result bundle.
+9. Publish test metrics on the main branch.
+10. Upload test results and coverage reports as workflow artifacts.
 
 </details>
 
@@ -337,6 +344,10 @@ Panlane uses dedicated automation workflows to reduce manual maintenance and kee
 | CI Status | GitHub Actions |
 | Code Coverage | Codecov |
 | Release | GitHub Releases |
+| Unit Tests | Xcode test result bundle |
+| Test Suites | Xcode test result bundle |
+| Passed Test Executions | Xcode test result bundle |
+| Xcode Coverage | Application coverage report |
 
 The Swift, iOS, Xcode and SwiftLint badges are generated from project configuration and published as Shields.io-compatible JSON metadata.
 
@@ -345,7 +356,7 @@ The Swift, iOS, Xcode and SwiftLint badges are generated from project configurat
 
 The dedicated [badge workflow](.github/workflows/badges.yml):
 
-1. Runs automated tests for the badge generator.
+1. Runs automated tests for the version badge and test metrics generators.
 2. Extracts versions from the project configuration.
 3. Validates version formats and configuration consistency.
 4. Generates JSON badge metadata.
@@ -356,6 +367,26 @@ Pull requests validate the generator without publishing metadata.
 The workflow avoids automated commits to the protected main branch and updates only metadata that has changed.
 
 The generator and its automated tests are available in the [scripts](scripts/) directory.
+
+</details>
+
+<details>
+<summary><strong>Test Metrics Automation</strong></summary>
+
+The [test metrics generator](scripts/update_test_metrics.py) extracts metrics from existing Xcode result bundles without running additional application tests.
+
+- Counts unique unit test cases and test suites.
+- Counts passed executions, including parameterized test runs.
+- Excludes UI tests and Python automation tests.
+- Extracts application-only Xcode line coverage.
+- Generates Shields.io-compatible JSON metadata.
+- Publishes changed metrics to the existing GitHub Gist after successful test runs on the main branch.
+
+Pull requests validate metric generation without publishing public metrics.
+
+Publishing failures do not block CI, while metric generation failures are reported as CI errors.
+
+The automation is implemented using Python's standard library and the existing GitHub CLI integration, without introducing application dependencies.
 
 </details>
 
@@ -429,7 +460,7 @@ The forms help collect relevant information, reproduction steps, environment det
 - [x] Standardized Pull Request Template
 - [ ] Automated architecture visualization
 - [ ] Automated dependency updates
-- [ ] Automated test metrics
+- [x] Automated test metrics
 - [ ] Performance testing and optimization
 - [ ] Automated UI testing
 
