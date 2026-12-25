@@ -22,6 +22,15 @@ on-device object tracking.
   <img src="docs/screenshots/playback.png" width="280" alt="Original video playback with timeline controls" />
 </p>
 
+## Feedback & Contributions
+
+Help improve Panlane by reporting bugs, suggesting features,
+or sharing performance feedback.
+
+[![Report a Bug](https://img.shields.io/badge/Report_a_Bug-D73A4A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=bug_report.yml)
+[![Request a Feature](https://img.shields.io/badge/Request_a_Feature-0075CA?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=feature_request.yml)
+[![Report Performance Issue](https://img.shields.io/badge/Report_Performance_Issue-B7791F?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=performance_issue.yml)
+
 ## Overview
 
 Traditional center cropping can leave moving subjects outside the
