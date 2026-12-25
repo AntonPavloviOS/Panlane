@@ -1,47 +1,45 @@
-# Panlane
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/Panlane-Dark.webp"><img src="docs/assets/Panlane-Any.webp" width="48" height="48" align="absmiddle" alt=""></picture> Panlane
 
 [![Swift](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswift.json)](https://swift.org) [![iOS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fios.json)](https://developer.apple.com/ios/) [![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/) [![Xcode](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fxcode.json)](https://developer.apple.com/xcode/) [![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/AntonPavloviOS/Panlane/branch/main/graph/badge.svg)](https://codecov.io/gh/AntonPavloviOS/Panlane) [![SwiftLint](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswiftlint.json)](https://github.com/realm/SwiftLint) [![Release](https://img.shields.io/github/v/release/AntonPavloviOS/Panlane?include_prereleases&label=release)](https://github.com/AntonPavloviOS/Panlane/releases) [![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-B91C1C)](LICENSE)
 
 **Intelligent video reframing for iOS.**
 
-Panlane is an iPhone app designed to transform landscape videos into
-vertical 9:16 clips while keeping moving subjects in frame using
-on-device object tracking.
+Panlane is a native iPhone application designed to transform landscape videos into vertical 9:16 clips while keeping moving subjects in frame using on-device object tracking.
 
-> **Early development**
->
-> Video import, validation, playback, interactive subject selection
-> and on-device object tracking are implemented.
-> Smooth automatic reframing is the next development milestone.
+> [!NOTE]
+> Panlane is in active development. Video import, playback, interactive subject selection and on-device object tracking are implemented. Smooth automatic reframing is the next product milestone.
 
 ## Preview
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="280" alt="Panlane home screen" />
+  <img src="docs/screenshots/home.png" width="250" alt="Panlane home screen">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/playback.png" width="280" alt="Original video playback with timeline controls" />
+  <img src="docs/screenshots/playback.png" width="250" alt="Video playback with interactive timeline">
 </p>
 
-## Feedback & Contributions
+<p align="center">
+  <strong>Home Screen &nbsp;·&nbsp; Video Playback</strong>
+</p>
 
-Help improve Panlane by reporting bugs, suggesting features,
-or sharing performance feedback.
+<p align="center">
+  <img src="docs/screenshots/subject-selection.webp" width="190" alt="Interactive subject selection">
+  &nbsp;
+  <img src="docs/screenshots/tracking-analysis.webp" width="190" alt="On-device subject tracking in progress">
+  &nbsp;
+  <img src="docs/screenshots/tracking-result.webp" width="190" alt="Object tracking result with bounding box visualization">
+</p>
 
-[![Report a Bug](https://img.shields.io/badge/Report_a_Bug-D73A4A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=bug_report.yml)
-[![Request a Feature](https://img.shields.io/badge/Request_a_Feature-0075CA?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=feature_request.yml)
-[![Report Performance Issue](https://img.shields.io/badge/Report_Performance_Issue-B7791F?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=performance_issue.yml)
+<p align="center">
+  <strong>Subject Selection &nbsp;·&nbsp; Tracking Analysis &nbsp;·&nbsp; Tracking Result</strong>
+</p>
 
 ## Overview
 
-Traditional center cropping can leave moving subjects outside the
-visible frame. Panlane aims to solve this by dynamically adjusting
-the crop position throughout the video.
+Traditional center cropping can leave moving subjects outside the visible frame. Panlane aims to solve this by dynamically adjusting the crop position throughout the video.
 
-Users will be able to select a subject, preview the reframed video,
-compare it with a standard center crop, and export a vertical clip.
+The intended workflow allows users to select a subject, preview the automatically reframed video, compare it with a standard center crop, and export a vertical clip.
 
-All video processing is designed to run locally on the device,
-without requiring a backend or third-party AI services.
+All video processing is designed to run locally on the device, without requiring a backend or third-party AI services.
 
 ## Current Features
 
@@ -65,12 +63,13 @@ without requiring a backend or third-party AI services.
 
 ### Subject Selection and Object Tracking
 
-- Interactive subject selection
+- Interactive subject selection with adjustable bounding boxes
 - On-device object tracking using Apple Vision
 - Frame-by-frame subject position analysis
-- Asynchronous tracking with progress reporting
+- Asynchronous tracking with processing state feedback
 - Tracking cancellation support
-- Tracking result visualization
+- Tracking result visualization during video playback
+- Visualization of the successfully tracked time range
 
 ### User Interface
 
@@ -82,10 +81,9 @@ without requiring a backend or third-party AI services.
 
 ## Architecture
 
-Panlane follows a feature-based project structure with MVVM and
-dependency injection.
+Panlane follows a feature-based architecture with MVVM and protocol-based dependency injection.
 
-| Module | Responsibility |
+| Component | Responsibility |
 | --- | --- |
 | App | Application entry point |
 | DesignSystem | Colors, typography, spacing and reusable UI components |
@@ -97,60 +95,61 @@ dependency injection.
 
 ### Engineering Decisions
 
-- **State management** — Observable view models with explicit states
-  for asynchronous operations and playback.
-- **Concurrency** — Swift Concurrency with task cancellation and
-  main actor isolation for UI state.
-- **Dependency injection** — Protocol-based dependencies that support
-  deterministic testing.
-- **Resource management** — Automatic temporary file cleanup and
-  explicit playback observer removal.
+- **State management** — Observable view models with explicit states for asynchronous operations and playback.
+- **Concurrency** — Swift Concurrency with task cancellation and main actor isolation for UI state.
+- **Dependency injection** — Protocol-based dependencies that support deterministic testing.
+- **Resource management** — Automatic temporary file cleanup and explicit playback observer removal.
 - **Privacy** — On-device video processing without external AI services.
+- **Accessibility** — Adaptive layouts, Dynamic Type and accessible playback controls.
 - **Localization** — String Catalogs with generated type-safe symbols.
-- **Code quality** — SwiftLint with strict CI validation and
-  dedicated configuration for test code.
-- **Continuous integration** — Automated linting, builds, unit tests
-  and coverage reporting through GitHub Actions.
+- **Code quality** — SwiftLint with strict CI validation and dedicated configuration for test code.
+- **Continuous integration** — Automated linting, builds, unit tests and coverage reporting through GitHub Actions.
 
 ## Technology Stack
 
-| Technology | Purpose | Status |
-| --- | --- | --- |
-| Swift 6 | Programming language | In use |
-| SwiftUI | User interface and navigation | In use |
-| UIKit | AVPlayerLayer integration | In use |
-| PhotosUI | Video selection | In use |
-| AVFoundation | Video processing and playback | In use |
-| Core Media | Media timing and duration | In use |
-| Vision | On-device object tracking | In use |
-| Swift Concurrency | Asynchronous operations | In use |
-| Observation | UI state management | In use |
-| Swift Testing | Unit and integration tests | In use |
-| SwiftLint 0.65.1 | Static analysis and code style validation | In use |
-| Swift Package Manager | Dependency and build plugin management | In use |
-| GitHub Actions | Continuous integration | In use |
-| XCTest | UI automation tests | Planned |
+| Area | Technologies |
+| --- | --- |
+| Language & UI | Swift 6, SwiftUI, UIKit |
+| Architecture & State | MVVM, Dependency Injection, Observation |
+| Media Processing | AVFoundation, Core Media, AVPlayerLayer |
+| Computer Vision | Apple Vision |
+| Media Import | PhotosUI |
+| Concurrency | Swift Concurrency, async/await, Task Cancellation |
+| Testing | Swift Testing |
+| Code Quality | SwiftLint |
+| Coverage | Xcode Coverage, Codecov, Cobertura XML |
+| Dependency Management | Swift Package Manager |
+| Automation | GitHub Actions, Python, GitHub CLI |
+| Localization | String Catalogs |
+| Repository Management | GitHub Rulesets, Issue Forms, Pull Request Templates |
 
 ## Development Environment
 
-- Xcode 27.2.0
+- Xcode — version indicated by the badge above
 - Swift 6 language mode
-- iOS 18.0 minimum deployment target
-- iPhone
+- Minimum iOS deployment target — indicated by the iOS badge
+- Target device — iPhone
+
+The project configuration and CI workflow are the source of truth for development environment versions.
 
 ## Getting Started
 
-1. Clone the repository.
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/AntonPavloviOS/Panlane.git
+   ```
+
 2. Open `Panlane.xcodeproj` in Xcode.
 3. Select the `Panlane` scheme.
 4. Choose an iPhone simulator or a physical device.
 5. Build and run using `⌘ + R`.
 6. Tap **Choose video** and select a video from the photo library.
 
-### Adding Videos to the Simulator
+<details>
+<summary><strong>Adding Videos to the Simulator</strong></summary>
 
-With the simulator running, use the following command to add a
-video to its photo library.
+With the simulator running, use the following command to add a video to its photo library:
 
 ```bash
 xcrun simctl addmedia booted ~/Downloads/sample.mp4
@@ -158,39 +157,27 @@ xcrun simctl addmedia booted ~/Downloads/sample.mp4
 
 Replace the file path with the location of your video.
 
-## Testing
+</details>
 
-The project uses Swift Testing to verify video import, playback
-and object tracking behavior.
+## Testing & Coverage
+
+Panlane uses Swift Testing to verify video import, playback and object tracking behavior.
+
+Controlled test doubles allow asynchronous operations to be completed in a specific order, making race conditions reproducible without relying on artificial delays.
 
 ### Test Metrics
 
-| Metric | Baseline |
+| Metric | Recorded Baseline |
 | --- | --- |
-| Tests | 110 |
+| Unit tests | 110 |
 | Test suites | 15 |
 | Xcode report coverage (Panlane.app) | 52.21% |
 | Test framework | Swift Testing |
 
-Metrics reflect the recorded CI baseline and may change
-as the project evolves.
+The table represents a recorded baseline. Current source-line coverage is available through the Codecov badge and [Codecov dashboard](https://codecov.io/gh/AntonPavloviOS/Panlane).
 
-### Coverage Reporting
-
-Panlane exports application-only line coverage from Xcode
-result bundles to Cobertura XML for Codecov.
-
-The exporter uses the Xcode coverage archive to collect
-execution counts for individual source lines, excluding
-test targets and non-executable lines.
-
-Xcode's aggregate report and Codecov's source-line coverage
-may differ because they use different aggregation methods.
-
-Codecov provides project and patch coverage reports.
-Coverage statuses are informational and do not block merges.
-
-### Test Coverage
+<details>
+<summary><strong>Test Coverage Areas</strong></summary>
 
 - Video metadata and orientation handling
 - Temporary file lifecycle
@@ -202,13 +189,29 @@ Coverage statuses are informational and do not block merges.
 - Playback error handling
 - Object tracking behavior
 
-Controlled test doubles allow asynchronous operations to be
-completed in a specific order, making race conditions reproducible
-without relying on artificial delays.
+</details>
+
+<details>
+<summary><strong>Coverage Reporting</strong></summary>
+
+Panlane exports application-only line coverage from Xcode result bundles to Cobertura XML using a dedicated Python exporter.
+
+The exporter collects execution counts for individual source lines, excluding test targets and non-executable lines.
+
+Xcode's aggregate report and Codecov's source-line coverage may differ because they use different aggregation methods.
+
+Codecov is integrated with GitHub to provide project and patch coverage reports directly within the pull request workflow.
+
+Coverage statuses are informational and do not block merges.
+
+</details>
+
+<details>
+<summary><strong>Running Tests Locally</strong></summary>
 
 Run the test suite in Xcode using `⌘ + U`.
 
-### Running Tests from the Command Line
+Alternatively, run the following command from the repository root:
 
 ```bash
 xcodebuild test \
@@ -223,22 +226,25 @@ xcodebuild test \
   CODE_SIGNING_ALLOWED=NO
 ```
 
+Adjust the destination to match an installed simulator if necessary.
+
+</details>
+
 ## Code Quality
 
-Panlane uses SwiftLint to maintain consistent code style and
-identify potential issues during development.
+Panlane uses SwiftLint to maintain consistent code style and identify potential issues during development.
 
-- SwiftLint 0.65.1 is pinned through Swift Package Manager.
+- SwiftLint is pinned through Swift Package Manager.
 - The build tool plugin is enabled for all application and test targets.
 - Linting runs automatically during Xcode builds.
 - Test-specific rules are defined in a nested configuration.
 - CI runs SwiftLint in strict mode, treating warnings as errors.
 - Local rule exceptions are limited to justified implementation details.
 
-### Running SwiftLint from the Command Line
+<details>
+<summary><strong>Running SwiftLint Locally</strong></summary>
 
-With SwiftLint 0.65.1 installed, run the following command
-from the repository root:
+Install the SwiftLint version indicated by the badge above and run the following command from the repository root:
 
 ```bash
 swiftlint lint --strict
@@ -246,15 +252,11 @@ swiftlint lint --strict
 
 The root and nested configurations are discovered automatically.
 
+</details>
+
 ## Continuous Integration
 
-Panlane uses GitHub Actions to automatically validate code changes
-before they are merged into the main branch.
-
-### CI Pipeline
-
-The workflow runs on pull requests targeting `main`, pushes
-to `main`, and manual dispatch.
+Panlane uses GitHub Actions to automatically validate code changes on pull requests targeting `main`, pushes to `main`, and manual dispatch.
 
 Two independent jobs run in parallel:
 
@@ -263,48 +265,103 @@ Two independent jobs run in parallel:
 | Lint | Strict SwiftLint validation across all Swift targets |
 | Build & Test | Application build, unit tests, coverage reporting and Codecov upload |
 
+<details>
+<summary><strong>CI Configuration</strong></summary>
+
 | Configuration | Value |
 | --- | --- |
 | Runner | xcode-27 (ARM64) |
-| Xcode | 27.2 |
+| Xcode | Defined in the CI workflow |
 | Simulator | iPhone 17e |
 | Simulator OS | iOS 27.2 |
 | Build configuration | Debug |
 | Test target | PanlaneTests |
 | Code coverage | Enabled |
 | Code signing | Disabled |
-| SwiftLint | 0.65.1 |
+| SwiftLint | Pinned version |
 | Lint mode | Strict |
 | Package resolution | Locked to Package.resolved |
 
-The **Lint** job performs the following steps:
+See the [CI workflow](.github/workflows/ci.yml) for the current configuration.
 
-1. Checks out the repository.
-2. Selects the required Xcode version.
-3. Downloads the pinned SwiftLint release.
-4. Verifies the installed SwiftLint version.
-5. Runs strict lint validation with GitHub Actions annotations.
+</details>
 
-The **Build & Test** job performs the following steps:
+<details>
+<summary><strong>Pipeline Execution</strong></summary>
 
-1. Checks out the repository.
-2. Selects the required Xcode version.
-3. Verifies available simulators.
-4. Builds the application and runs unit tests.
-5. Generates a code coverage report.
-6. Exports application line coverage to Cobertura XML.
-7. Uploads coverage to Codecov using OIDC authentication.
-8. Uploads test results and coverage reports as workflow artifacts.
+### Lint
 
-### CI Artifacts
+1. Check out the repository.
+2. Select the required Xcode version.
+3. Download the pinned SwiftLint release.
+4. Verify the installed SwiftLint version.
+5. Run strict lint validation with GitHub Actions annotations.
+
+### Build & Test
+
+1. Check out the repository.
+2. Select the required Xcode version.
+3. Verify available simulators.
+4. Build the application and run unit tests.
+5. Generate an Xcode coverage report.
+6. Export application line coverage to Cobertura XML.
+7. Upload coverage to Codecov using OIDC authentication.
+8. Upload test results and coverage reports as workflow artifacts.
+
+</details>
+
+<details>
+<summary><strong>CI Artifacts</strong></summary>
 
 | Artifact | Description |
 | --- | --- |
 | test-results | Xcode test result bundle (`.xcresult`) |
 | code-coverage | Code coverage report (`coverage.txt`) |
 
-Workflow runs and downloadable artifacts are available in the
-[Actions](https://github.com/AntonPavloviOS/Panlane/actions) tab.
+Workflow runs and downloadable artifacts are available in the [Actions](https://github.com/AntonPavloviOS/Panlane/actions) tab.
+
+</details>
+
+## Repository Automation
+
+Panlane uses dedicated automation workflows to reduce manual maintenance and keep repository metadata synchronized with the project configuration.
+
+### Dynamic README Badges
+
+| Badge | Source of Truth |
+| --- | --- |
+| Swift | Application build settings |
+| iOS | Application deployment target |
+| Xcode | CI workflow configuration |
+| SwiftLint | Swift Package Manager lockfile |
+| CI Status | GitHub Actions |
+| Code Coverage | Codecov |
+| Release | GitHub Releases |
+
+The Swift, iOS, Xcode and SwiftLint badges are generated from project configuration and published as Shields.io-compatible JSON metadata.
+
+<details>
+<summary><strong>Badge Automation Workflow</strong></summary>
+
+The dedicated [badge workflow](.github/workflows/badges.yml):
+
+1. Runs automated tests for the badge generator.
+2. Extracts versions from the project configuration.
+3. Validates version formats and configuration consistency.
+4. Generates JSON badge metadata.
+5. Publishes changed metadata to a dedicated GitHub Gist on the main branch.
+
+Pull requests validate the generator without publishing metadata.
+
+The workflow avoids automated commits to the protected main branch and updates only metadata that has changed.
+
+The generator and its automated tests are available in the [scripts](scripts/) directory.
+
+</details>
+
+## Development Workflow
+
+Panlane follows a pull request-based development workflow with automated validation and structured documentation.
 
 ### Branch Protection
 
@@ -315,17 +372,33 @@ The default branch is protected by a GitHub ruleset.
 - Branches must be up to date before merging.
 - Review conversations must be resolved.
 - Squash merging maintains a linear commit history.
-- Force pushes and branch deletion are blocked.
+- Force pushes and deletion of the protected branch are blocked.
 
-### Continuous Delivery
+### Pull Requests
 
-Automated distribution through TestFlight is planned for a future
-development milestone.
+A standardized [pull request template](.github/pull_request_template.md) provides a consistent structure for:
+
+- Change summaries and related issues
+- Screenshots and recordings for UI changes
+- Testing and validation
+- Accessibility considerations
+- Performance impact
+- Concurrency and cancellation behavior
+- Documentation updates
+
+### Issue Management
+
+Structured GitHub Issue Forms are available for bug reports, feature requests and performance issues.
+
+The forms help collect relevant information, reproduction steps, environment details and performance observations.
 
 ## Roadmap
 
+<details open>
+<summary><strong>Product Development</strong></summary>
+
 - [x] Initial project setup
-- [x] Project structure
+- [x] Feature-based project structure
 - [x] Design system
 - [x] Adaptive home screen
 - [x] App icon
@@ -334,26 +407,55 @@ development milestone.
 - [x] Video playback and timeline scrubbing
 - [x] Interactive subject selection
 - [x] On-device object tracking
+- [ ] Smooth automatic reframing
+- [ ] Side-by-side crop comparison
+- [ ] Vertical video export (9:16)
+- [ ] Built-in sample video
+
+</details>
+
+<details>
+<summary><strong>Engineering & Infrastructure</strong></summary>
+
 - [x] GitHub Actions CI pipeline
 - [x] SwiftLint integration and strict code quality checks
 - [x] Automated unit testing
 - [x] Code coverage reporting
 - [x] Codecov integration
 - [x] Branch protection
-- [ ] Smooth automatic reframing
-- [ ] Side-by-side crop comparison
-- [ ] Vertical video export (9:16)
-- [ ] Built-in sample video
-- [ ] Performance optimization
+- [x] Automated README version badges
+- [x] Automated badge generator tests
+- [x] Structured GitHub Issue Forms
+- [x] Standardized Pull Request Template
+- [ ] Automated architecture visualization
+- [ ] Automated dependency updates
+- [ ] Automated test metrics
+- [ ] Performance testing and optimization
 - [ ] Automated UI testing
+
+</details>
+
+<details>
+<summary><strong>Distribution</strong></summary>
+
+- [x] Initial GitHub pre-release
 - [ ] Automated TestFlight distribution
 - [ ] App Store release
+
+</details>
+
+## Feedback & Contributions
+
+Help improve Panlane by reporting bugs, suggesting features or sharing performance feedback.
+
+[![Report a Bug](https://img.shields.io/badge/Report_a_Bug-D73A4A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=bug_report.yml)
+[![Request a Feature](https://img.shields.io/badge/Request_a_Feature-0075CA?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=feature_request.yml)
+[![Report Performance Issue](https://img.shields.io/badge/Report_Performance_Issue-B7791F?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AntonPavloviOS/Panlane/issues/new?template=performance_issue.yml)
 
 ## License
 
 Copyright (c) 2026 Anton Pavlov. All rights reserved.
 
-The source code is publicly available for viewing, educational
-review, and professional evaluation.
+The source code is publicly available for viewing, educational review and professional evaluation.
 
 See [LICENSE](LICENSE) for the full terms.
