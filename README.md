@@ -1,6 +1,6 @@
 # Panlane
 
-[![Swift](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswift.json)](https://swift.org) [![iOS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fios.json)](https://developer.apple.com/ios/) [![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/) [![Xcode](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fxcode.json)](https://developer.apple.com/xcode/) [![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/AntonPavloviOS/Panlane/branch/main/graph/badge.svg)](https://codecov.io/gh/AntonPavloviOS/Panlane) [![SwiftLint](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswiftlint.json)](https://github.com/realm/SwiftLint) [![Release](https://img.shields.io/github/v/release/AntonPavloviOS/Panlane?include_prereleases&label=release)](https://github.com/AntonPavloviOS/Panlane/releases)
+[![Swift](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswift.json)](https://swift.org) [![iOS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fios.json)](https://developer.apple.com/ios/) [![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/) [![Xcode](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fxcode.json)](https://developer.apple.com/xcode/) [![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/AntonPavloviOS/Panlane/branch/main/graph/badge.svg)](https://codecov.io/gh/AntonPavloviOS/Panlane) [![SwiftLint](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswiftlint.json)](https://github.com/realm/SwiftLint) [![Release](https://img.shields.io/github/v/release/AntonPavloviOS/Panlane?include_prereleases&label=release)](https://github.com/AntonPavloviOS/Panlane/releases) [![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-B91C1C)](LICENSE)
 
 **Intelligent video reframing for iOS.**
 
@@ -339,3 +339,12 @@ development milestone.
 - [ ] Automated UI testing
 - [ ] Automated TestFlight distribution
 - [ ] App Store release
+
+## License
+
+Copyright (c) 2026 Anton Pavlov. All rights reserved.
+
+The source code is publicly available for viewing, educational
+review, and professional evaluation.
+
+See [LICENSE](LICENSE) for the full terms.
