@@ -1,0 +1,65 @@
+name: Feature Request
+description: Suggest a new feature or improvement for Panlane.
+title: "[Feature]: "
+labels: ["enhancement"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve Panlane.
+        Describe your idea and how it would benefit users.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature category
+      options:
+        - Video import
+        - Video playback
+        - Subject selection
+        - Object tracking
+        - Video reframing
+        - Video export
+        - User interface
+        - Accessibility
+        - Localization
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem would this feature solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the feature you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe any alternative solutions.
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Add relevant examples, screenshots, or mockups.
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have searched existing issues for duplicates.
+          required: true

@@ -1,0 +1,111 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Panlane.
+title: "[Bug]: "
+labels: ["bug"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue with Panlane.
+        Please provide enough information to reproduce the problem.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      options:
+        - Home screen
+        - Video import
+        - Video playback
+        - Subject selection
+        - Object tracking
+        - User interface
+        - Accessibility
+        - Localization
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: Describe the problem you encountered.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Panlane
+        2. Select a video
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: iPhone 17 Pro
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Physical device
+        - iOS Simulator
+    validations:
+      required: true
+
+  - type: input
+    id: ios
+    attributes:
+      label: iOS version
+      placeholder: "27.2"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Panlane version or commit SHA
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots, recordings, or logs
+      description: |
+        Attach relevant files if available.
+        Remove personal or sensitive information before uploading.
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have searched existing issues for duplicates.
+          required: true
