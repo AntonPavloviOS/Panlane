@@ -1,0 +1,136 @@
+//
+//  VideoExportServiceTests.swift
+//  Panlane
+//
+//  Created by Anton on 12/26/26.
+//
+
+import AVFoundation
+import CoreGraphics
+import Foundation
+import Testing
+
+@testable import Panlane
+
+@Suite("Vertical MP4 export", .timeLimit(.minutes(2)))
+struct VideoExportServiceTests {
+
+    @Test(
+        "Renders the moving marker with or without a longer audio track",
+        .serialized,
+        arguments: ["TrackingMarker", "ExportAudioTail"]
+    )
+    func exportMarker(name: String) async throws {
+        let video = try await VideoImportService().importSample(
+            named: name,
+            withExtension: "mp4",
+            in: Bundle(for: ExportBundleToken.self)
+        )
+        let preview = try ExportFixture.preview(for: video)
+        let file = try await VideoExportService().export(video: video, preview: preview)
+        defer { withExtendedLifetime(file) {} }
+
+        #expect(file.url != video.url)
+        #expect(file.url.pathExtension == "mp4")
+
+        let asset = AVURLAsset(url: file.url)
+        let duration = try await asset.load(.duration)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try #require(tracks.first)
+        let (size, transform, rate) = try await track.load(
+            .naturalSize, .preferredTransform, .nominalFrameRate
+        )
+        let displayed = CGRect(origin: .zero, size: size).applying(transform).standardized
+        #expect(displayed.size == CGSize(width: 1080, height: 1920))
+        #expect(abs(duration.seconds - 2) < 0.05)
+        #expect(abs(rate - 25) < 0.1)
+
+        let audio = try await asset.loadTracks(withMediaType: .audio)
+        if name == "ExportAudioTail" {
+            let sound = try #require(audio.first)
+            let range = try await sound.load(.timeRange)
+            #expect(abs(range.duration.seconds - 2) < 0.05)
+        } else {
+            #expect(audio.isEmpty)
+        }
+
+        try await Self.checkMarker(in: file.url)
+    }
+
+    @Test("A cancelled export stops before opening the source file")
+    func cancelledExport() async throws {
+        let video = ExportFixture.video()
+        let preview = try ExportFixture.preview(for: video)
+        let operation = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await VideoExportService().export(video: video, preview: preview)
+        }
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await operation.value
+        }
+    }
+
+    @Test("Discarding an export removes only its temporary file")
+    func cleanup() throws {
+        let other = ExportedVideo()
+        defer { withExtendedLifetime(other) {} }
+        try Data([1]).write(to: other.url)
+        let discarded = try discardFile()
+        #expect(discarded != other.url)
+        #expect(!FileManager.default.fileExists(atPath: discarded.path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: other.url.path(percentEncoded: false)))
+    }
+
+    private func discardFile() throws -> URL {
+        let output = ExportedVideo()
+        try Data([2]).write(to: output.url)
+        return output.url
+    }
+
+    // A fixed center crop misses the marker near both ends of the clip.
+    @concurrent
+    private static func checkMarker(in url: URL) async throws {
+        let asset = AVURLAsset(url: url)
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 180, height: 320)
+        generator.requestedTimeToleranceBefore = CMTime(value: 1, timescale: 50)
+        generator.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 50)
+
+        for frame in [2, 25, 47] {
+            let (image, _) = try await generator.image(at: ExportFixture.time(frame))
+            let center = try markerCenter(in: image)
+            #expect(abs(center - 0.5) < 0.15)
+        }
+    }
+
+    private nonisolated static func markerCenter(in image: CGImage) throws -> Double {
+        let width = 90
+        let height = 160
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGImageAlphaInfo.none.rawValue
+            )
+        )
+        let size = CGSize(width: CGFloat(width), height: CGFloat(height))
+        context.draw(image, in: CGRect(origin: .zero, size: size))
+        let data = try #require(context.data)
+        let pixels = data.assumingMemoryBound(to: UInt8.self)
+        var count = 0
+        var total = 0
+        for row in 0..<height {
+            let offset = row * context.bytesPerRow
+            for column in 0..<width where pixels[offset + column] > 150 {
+                total += column
+                count += 1
+            }
+        }
+        try #require(count > 100)
+        return Double(total) / Double(count * width)
+    }
+}
+
+private final class ExportBundleToken: NSObject {}

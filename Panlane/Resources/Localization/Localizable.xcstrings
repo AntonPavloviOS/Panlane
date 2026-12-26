@@ -421,6 +421,138 @@
         }
       }
     },
+    "videoExportAccess" : {
+      "comment" : "Status before rendering a video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking Photos access…"
+          }
+        }
+      }
+    },
+    "videoExportAudioEnd" : {
+      "comment" : "Explains how export handles audio that continues after the last video frame.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The audio will stop at the end of the video track."
+          }
+        }
+      }
+    },
+    "videoExportDenied" : {
+      "comment" : "Guidance after a person denies add-only access to Photos.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Panlane to add videos to Photos in Settings."
+          }
+        }
+      }
+    },
+    "videoExportFailed" : {
+      "comment" : "Message after rendering or saving fails.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the video. Please try again."
+          }
+        }
+      }
+    },
+    "videoExportFormat" : {
+      "comment" : "File format and pixel dimensions of a vertical export.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MP4 · 1080 × 1920"
+          }
+        }
+      }
+    },
+    "videoExportRendering" : {
+      "comment" : "Status during the cancellable MP4 rendering step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporting video…"
+          }
+        }
+      }
+    },
+    "videoExportSave" : {
+      "comment" : "Button that starts exporting a vertical video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save to Photos"
+          }
+        }
+      }
+    },
+    "videoExportSaved" : {
+      "comment" : "Confirmation after Photos adds the exported file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video saved to Photos"
+          }
+        }
+      }
+    },
+    "videoExportSaving" : {
+      "comment" : "Status while Photos finishes adding the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving to Photos…"
+          }
+        }
+      }
+    },
+    "videoExportSettings" : {
+      "comment" : "Button that opens the system settings for the app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "videoExportTitle" : {
+      "comment" : "Export toolbar button and sheet title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export 9:16 video"
+          }
+        }
+      }
+    },
     "videoImportErrorMessage" : {
       "comment" : "Message shown when a video import fails.",
       "extractionState" : "manual",

@@ -218,7 +218,8 @@ nonisolated struct VideoFrameReader: Sendable {
         ).end
     }
 
-    private func videoTrack(
+    // Tracking and export must agree on the first enabled, playable video track.
+    func videoTrack(
         in asset: AVURLAsset
     ) async throws -> AVAssetTrack {
         let tracks = try await asset.loadTracks(

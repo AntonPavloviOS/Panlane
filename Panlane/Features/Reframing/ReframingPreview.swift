@@ -13,6 +13,10 @@ nonisolated struct ReframingPreview: Sendable {
 
     static let aspectSize = CGSize(width: 9, height: 16)
 
+    // The same path is used for playback and export, including both stationary ends.
+    let motionRange: CMTimeRange
+    var videoTrackEnd: CMTime { timeline.end }
+
     private let timeline: ReframingTimeline
     private let firstCrop: CGRect
     private let lastCrop: CGRect
@@ -60,6 +64,7 @@ nonisolated struct ReframingPreview: Sendable {
             return nil
         }
 
+        motionRange = CMTimeRange(start: timeline.start, end: last.frameTime)
         self.timeline = timeline
         self.firstCrop = firstCrop
         self.lastCrop = lastCrop

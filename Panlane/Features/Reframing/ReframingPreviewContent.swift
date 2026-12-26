@@ -16,6 +16,7 @@ struct ReframingPreviewContent<Overlay: View>: View {
     @State private var preview: ReframingPreview?
     @State private var isVertical = false
     @State private var preparationFailed = false
+    @State private var isExportPresented = false
 
     var body: some View {
         VStack(spacing: Spacing.small) {
@@ -27,6 +28,22 @@ struct ReframingPreviewContent<Overlay: View>: View {
                 reframing: isVertical ? preview : nil,
                 makeOverlay: makeOverlay
             )
+        }
+        .toolbar {
+            if isVertical, preview != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(.videoExportTitle, systemImage: "square.and.arrow.down") {
+                        model.pause()
+                        isExportPresented = true
+                    }
+                    .labelStyle(.iconOnly)
+                }
+            }
+        }
+        .sheet(isPresented: $isExportPresented) {
+            if let preview {
+                VideoExportSheet(video: model.video, preview: preview)
+            }
         }
     }
 
