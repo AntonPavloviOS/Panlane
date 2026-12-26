@@ -204,6 +204,20 @@ nonisolated struct VideoFrameReader: Sendable {
 
     // MARK: - Video Track
 
+    /// Resolve the same track bounds after an early stop, without decoding frames again.
+    func videoTrackEnd(in video: ImportedVideo, from start: CMTime) async throws -> CMTime {
+        try Task.checkCancellation()
+        let asset = AVURLAsset(url: video.url)
+        let track = try await videoTrack(in: asset)
+        let range = try await track.load(.timeRange)
+        try Task.checkCancellation()
+
+        return try Self.readingRange(
+            requested: CMTimeRange(start: start, end: video.duration),
+            track: range
+        ).end
+    }
+
     private func videoTrack(
         in asset: AVURLAsset
     ) async throws -> AVAssetTrack {
