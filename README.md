@@ -4,17 +4,29 @@
 
 **Intelligent video reframing for iOS.**
 
-Panlane is a native iPhone application designed to transform landscape videos into vertical 9:16 clips while keeping moving subjects in frame using on-device object tracking.
-
-> [!NOTE]
-> Panlane is in active development. Video import, playback, interactive subject selection and on-device object tracking are implemented. Smooth automatic reframing is the next product milestone.
+Panlane turns a landscape video into a **9:16 clip that follows the subject you select**. Preview the framing on your iPhone, then save a **1080 × 1920 MP4** to Photos. Tracking, reframing and export all run on the device.
 
 ## Preview
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="250" alt="Panlane home screen">
+  <img src="https://github.com/user-attachments/assets/cf56f177-da9b-4a5d-b7fd-82c9c4d9d42c" width="250" alt="Original landscape frame with a tracking box around a camera">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/playback.png" width="250" alt="Video playback with interactive timeline">
+  <img src="https://github.com/user-attachments/assets/3858ebd0-0a78-4eb7-b2e2-9e5d00755ae0" width="250" alt="Vertical preview of the same frame with the camera centered">
+</p>
+
+<p align="center">
+  <strong>Original &nbsp;·&nbsp; 9:16 Preview</strong>
+</p>
+
+Switch between **Original** and **9:16** at the same playback position. The tracking box appears only in the original view.
+
+<details>
+<summary><strong>More screenshots · Import, tracking and export</strong></summary>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="190" alt="Panlane home screen">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/playback.png" width="190" alt="Video playback with interactive timeline">
 </p>
 
 <p align="center">
@@ -26,56 +38,68 @@ Panlane is a native iPhone application designed to transform landscape videos in
   &nbsp;
   <img src="docs/screenshots/tracking-analysis.webp" width="190" alt="On-device subject tracking in progress">
   &nbsp;
-  <img src="docs/screenshots/tracking-result.webp" width="190" alt="Object tracking result with bounding box visualization">
+  <img src="docs/screenshots/tracking-result.webp" width="190" alt="Tracking box around the selected subject during playback">
 </p>
 
 <p align="center">
   <strong>Subject Selection &nbsp;·&nbsp; Tracking Analysis &nbsp;·&nbsp; Tracking Result</strong>
 </p>
 
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/0d68f2ed-f692-4d3d-b1c1-48fc3fedc0b0" width="190" alt="9:16 preview with the export button in the toolbar">
+  &nbsp;
+  <img src="https://github.com/user-attachments/assets/0730903b-0012-4ee8-9182-5a5bbb668bb8" width="190" alt="Export sheet showing MP4 dimensions and the Save to Photos button">
+  &nbsp;
+  <img src="https://github.com/user-attachments/assets/286a7652-3a3d-429a-a822-5571a2cee7de" width="190" alt="Confirmation that the video was saved to Photos">
+</p>
+
+<p align="center">
+  <strong>9:16 Preview &nbsp;·&nbsp; Export &nbsp;·&nbsp; Saved to Photos</strong>
+</p>
+
+</details>
+
 ## Overview
 
-Traditional center cropping can leave moving subjects outside the visible frame. Panlane aims to solve this by dynamically adjusting the crop position throughout the video.
+A fixed center crop can cut a moving subject out of the shot. Panlane uses Apple Vision to track the subject forward from the frame you choose. It turns those positions into a smooth path for the vertical crop.
 
-The intended workflow allows users to select a subject, preview the automatically reframed video, compare it with a standard center crop, and export a vertical clip.
-
-All video processing is designed to run locally on the device, without requiring a backend or third-party AI services.
+The preview and the exported video share that path. If you select a subject halfway through a clip, the first half keeps the initial framing. If tracking ends early, the crop holds its last reliable position while the video continues to the end.
 
 ## Current Features
 
 ### Video Import
 
-- Video selection from the photo library
-- Asynchronous file import with cancellation support
-- Automatic temporary file cleanup
-- Video metadata extraction and validation
-- Orientation-aware video dimensions
-- Error handling and retry support
+- Choose a video from Photos. Panlane checks its metadata and accounts for its orientation.
+- Cancel an import or retry after an error. Panlane cleans up temporary files automatically.
 
 ### Video Playback
 
-- Portrait and landscape video playback
-- Original aspect ratio preservation
-- Play, pause and replay controls
-- Interactive timeline scrubbing
-- Playback state restoration after seeking
-- Automatic pause when the app becomes inactive
+- Play, pause and replay portrait or landscape videos at their original aspect ratio.
+- Scrub through the timeline. The player resumes only if the video was playing before you started seeking.
+- Playback pauses automatically when the app becomes inactive.
 
 ### Subject Selection and Object Tracking
 
-- Interactive subject selection with adjustable bounding boxes
-- On-device object tracking using Apple Vision
-- Frame-by-frame subject position analysis
-- Asynchronous tracking with processing state feedback
-- Tracking cancellation support
-- Tracking result visualization during video playback
-- Visualization of the successfully tracked time range
+- Select a subject at a specific playback time and adjust the bounding box.
+- Track the subject frame by frame with Vision. You can cancel while analysis is running.
+- Follow the tracking box during playback. If Panlane loses the subject, the player shows when tracking stopped.
+
+### Automatic Reframing
+
+- Panlane fits the largest possible 9:16 crop within the video frame.
+- A small dead zone filters jitter. Speed and acceleration limits smooth out changes in direction.
+- You can seek, replay and switch modes without repeating the analysis.
+
+### Vertical Video Export
+
+- Save a new 1080 × 1920 MP4 to Photos and keep the original video intact.
+- Panlane keeps the source audio in sync and trims any audio that extends past the last video frame.
+- Cancel while rendering, retry a failed export or open Settings if Photos access is denied.
+- Panlane requests add-only access to Photos when you save a video.
 
 ### User Interface
 
-- Adaptive SwiftUI layouts
-- Reusable design system components
-- Dynamic Type support
+- Adaptive SwiftUI layouts with reusable components and Dynamic Type support
 - Accessible playback controls
 - Centralized localization using String Catalogs
 
@@ -90,11 +114,16 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 | Home | Home screen, video selection and navigation |
 | VideoImport | File management, metadata extraction and validation |
 | VideoPlayback | Playback state, timeline controls and AVPlayer integration |
-| ObjectTracking | Subject tracking, frame analysis and tracking results |
+| SubjectSelection | Selection gestures and mapping between player and video coordinates |
+| ObjectTracking | Frame decoding, Vision tracking and detection of tracking loss |
+| Reframing | Crop geometry, camera motion and vertical preview |
+| VideoExport | Video composition, MP4 rendering and saving to Photos |
 | Resources | Asset catalogs and localization |
 
 ### Engineering Decisions
 
+- **Shared crop path** — [ReframingTimeline](Panlane/Features/Reframing/ReframingTimeline.swift) computes the crop position at a given video timestamp. [VideoExportPlan](Panlane/Features/VideoExport/VideoExportPlan.swift) uses the same preview geometry to generate AVFoundation transform ramps.
+- **Export cancellation** — [VideoExportViewModel](Panlane/Features/VideoExport/VideoExportViewModel.swift) ignores late results from cancelled exports. Once Photos starts saving a file, the app waits for the result and prevents duplicate saves.
 - **State management** — Observable view models with explicit states for asynchronous operations and playback.
 - **Concurrency** — Swift Concurrency with task cancellation and main actor isolation for UI state.
 - **Dependency injection** — Protocol-based dependencies that support deterministic testing.
@@ -113,9 +142,9 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 | Architecture & State | MVVM, Dependency Injection, Observation |
 | Media Processing | AVFoundation, Core Media, AVPlayerLayer |
 | Computer Vision | Apple Vision |
-| Media Import | PhotosUI |
+| Photo Library | PhotosUI, PhotoKit |
 | Concurrency | Swift Concurrency, async/await, Task Cancellation |
-| Testing | Swift Testing |
+| Testing | Swift Testing, XCTest for UI tests |
 | Code Quality | SwiftLint |
 | Coverage | Xcode Coverage, Codecov, Cobertura XML |
 | Dependency Management | Swift Package Manager |
@@ -134,7 +163,7 @@ The project configuration and CI workflow are the source of truth for developmen
 
 ## Getting Started
 
-1. Clone the repository:
+1. Clone the repository with Git.
 
    ```bash
    git clone https://github.com/AntonPavloviOS/Panlane.git
@@ -144,12 +173,15 @@ The project configuration and CI workflow are the source of truth for developmen
 3. Select the `Panlane` scheme.
 4. Choose an iPhone simulator or a physical device.
 5. Build and run using `⌘ + R`.
-6. Tap **Choose video** and select a video from the photo library.
+6. Tap **Choose video** and select a clip from Photos.
+7. Pause on a clear frame, select the subject and tap **Track subject**.
+8. Switch to **9:16** and play the video to review the framing.
+9. Tap the export icon in the upper-right corner, then **Save to Photos**. Allow Panlane to add videos if prompted.
 
 <details>
 <summary><strong>Adding Videos to the Simulator</strong></summary>
 
-With the simulator running, use the following command to add a video to its photo library:
+With the simulator running, add a local video to its photo library using `simctl`.
 
 ```bash
 xcrun simctl addmedia booted ~/Downloads/sample.mp4
@@ -161,9 +193,11 @@ Replace the file path with the location of your video.
 
 ## Testing & Coverage
 
-Panlane uses Swift Testing to verify video import, playback and object tracking behavior.
+Panlane uses Swift Testing for unit and integration tests across import, playback, tracking, reframing and export.
 
-Controlled test doubles allow asynchronous operations to be completed in a specific order, making race conditions reproducible without relying on artificial delays.
+The [export integration tests](PanlaneTests/Features/VideoExport/VideoExportServiceTests.swift) render a short clip and inspect the actual MP4. They check that a moving marker stays near the center at the beginning, middle and end of the clip. A fixed center crop would miss the marker near both ends.
+
+Controlled test doubles let tests finish asynchronous operations in a specific order. For example, a [cancellation test](PanlaneTests/Features/VideoExport/VideoExportViewModelTests.swift) finishes a cancelled export after a successful retry and verifies that only the second file reaches Photos.
 
 ### Test Metrics
 
@@ -192,7 +226,11 @@ Current source-line coverage is also available through the Codecov badge and [Co
 - Timeline scrubbing and boundary conditions
 - Interrupted and cancelled seek operations
 - Playback error handling
-- Object tracking behavior
+- Forward tracking, confidence loss and partial tracking results
+- 9:16 crop geometry, motion smoothing and playback boundaries
+- Preview and export framing across video orientations
+- Rendered MP4 dimensions, frame rate, duration and audio trimming
+- Photos permission denial, cancellation, retry and duplicate save prevention
 
 </details>
 
@@ -216,7 +254,7 @@ Coverage statuses are informational and do not block merges.
 
 Run the test suite in Xcode using `⌘ + U`.
 
-Alternatively, run the following command from the repository root:
+To run only the `PanlaneTests` target with coverage, use `xcodebuild` from the repository root.
 
 ```bash
 xcodebuild test \
@@ -249,7 +287,7 @@ Panlane uses SwiftLint to maintain consistent code style and identify potential 
 <details>
 <summary><strong>Running SwiftLint Locally</strong></summary>
 
-Install the SwiftLint version indicated by the badge above and run the following command from the repository root:
+Install the SwiftLint version shown in the badge above, then run the strict check from the repository root.
 
 ```bash
 swiftlint lint --strict
@@ -263,7 +301,7 @@ The root and nested configurations are discovered automatically.
 
 Panlane uses GitHub Actions to automatically validate code changes on pull requests targeting `main`, pushes to `main`, and manual dispatch.
 
-Two independent jobs run in parallel:
+The lint and build jobs run in parallel.
 
 | Job | Responsibility |
 | --- | --- |
@@ -354,7 +392,7 @@ The Swift, iOS, Xcode and SwiftLint badges are generated from project configurat
 <details>
 <summary><strong>Badge Automation Workflow</strong></summary>
 
-The dedicated [badge workflow](.github/workflows/badges.yml):
+The [badge workflow](.github/workflows/badges.yml) generates and publishes version metadata.
 
 1. Runs automated tests for the version badge and test metrics generators.
 2. Extracts versions from the project configuration.
@@ -407,7 +445,7 @@ The default branch is protected by a GitHub ruleset.
 
 ### Pull Requests
 
-A standardized [pull request template](.github/pull_request_template.md) provides a consistent structure for:
+Use the [pull request template](.github/pull_request_template.md) to document each change.
 
 - Change summaries and related issues
 - Screenshots and recordings for UI changes
@@ -425,6 +463,8 @@ The forms help collect relevant information, reproduction steps, environment det
 
 ## Roadmap
 
+Panlane is in active development. The checklists below track product features, engineering work and distribution.
+
 <details open>
 <summary><strong>Product Development</strong></summary>
 
@@ -439,8 +479,9 @@ The forms help collect relevant information, reproduction steps, environment det
 - [x] Interactive subject selection
 - [x] On-device object tracking
 - [x] Smooth automatic reframing
-- [ ] Side-by-side crop comparison
-- [ ] Vertical video export (9:16)
+- [x] Switch between Original and 9:16 views
+- [x] Vertical video export (9:16)
+- [ ] Side-by-side comparison of automatic and fixed center crops
 - [ ] Built-in sample video
 
 </details>

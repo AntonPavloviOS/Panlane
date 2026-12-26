@@ -1,0 +1,107 @@
+//
+//  VideoExportPlan.swift
+//  Panlane
+//
+//  Created by Anton on 12/26/26.
+//
+
+import CoreGraphics
+import CoreMedia
+
+/// All times are on the source asset's clock, including on tracks with a delayed start.
+nonisolated struct VideoExportPlan: Sendable {
+
+    static let renderSize = CGSize(width: 1080, height: 1920)
+
+    let timeRange: CMTimeRange
+    let frameDuration: CMTime
+
+    private let preview: ReframingPreview
+    private let displaySize: CGSize
+    private let orientation: CGAffineTransform
+
+    init?(
+        video: ImportedVideo,
+        preview: ReframingPreview,
+        trackRange: CMTimeRange
+    ) {
+        let bounds = CGRect(origin: .zero, size: video.naturalSize)
+            .applying(video.preferredTransform)
+            .standardized
+
+        guard bounds.width.isFinite, bounds.width > 0,
+              bounds.height.isFinite, bounds.height > 0,
+              bounds.minX.isFinite, bounds.minY.isFinite,
+              VideoOrientationMapper.orientation(for: video.preferredTransform) != nil,
+              video.duration.isNumeric, video.duration > .zero,
+              trackRange.isValid, trackRange.start.isNumeric, trackRange.end.isNumeric else {
+            return nil
+        }
+
+        let start = max(.zero, trackRange.start)
+        let end = min(video.duration, trackRange.end)
+        guard start < end, start <= preview.motionRange.start,
+              end == preview.videoTrackEnd else {
+            return nil
+        }
+
+        timeRange = CMTimeRange(start: start, end: end)
+        let rate = Double(video.nominalFrameRate)
+        let fallbackRate = rate.isFinite && (1...240).contains(rate) ? rate : 30
+        frameDuration = CMTime(seconds: 1 / fallbackRate, preferredTimescale: 120_000)
+        self.preview = preview
+        displaySize = bounds.size
+        orientation = video.preferredTransform.concatenating(
+            CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY)
+        )
+    }
+
+    /// Map encoded pixels into the same viewport used by the vertical player.
+    func transform(at time: CMTime) -> CGAffineTransform {
+        let frame = preview.playerFrame(at: time, in: Self.renderSize)
+        let scale = CGAffineTransform(
+            scaleX: frame.width / displaySize.width,
+            y: frame.height / displaySize.height
+        )
+        let offset = CGAffineTransform(translationX: frame.minX, y: frame.minY)
+        return orientation.concatenating(scale).concatenating(offset)
+    }
+
+    /// Sample camera motion independently of the source frame rate. AVFoundation
+    /// interpolates between these positions at the actual source timestamps.
+    func forEachRamp(
+        _ append: (CMTimeRange, CGAffineTransform, CGAffineTransform) -> Void
+    ) throws {
+        try Task.checkCancellation()
+        let step = CMTime(value: 1, timescale: 60)
+        let last = preview.motionRange.end
+        var sample = preview.motionRange.start
+        var cursor = timeRange.start
+        var previous = transform(at: sample)
+
+        while sample < last {
+            try Task.checkCancellation()
+            let next = min(CMTimeAdd(sample, step), last)
+            guard next.isNumeric, next > sample else {
+                throw VideoExportError.invalidTimeline
+            }
+
+            let current = transform(at: next)
+            if current != previous {
+                if cursor < sample {
+                    append(CMTimeRange(start: cursor, end: sample), previous, previous)
+                }
+
+                append(CMTimeRange(start: sample, end: next), previous, current)
+                cursor = next
+                previous = current
+            }
+            sample = next
+        }
+
+        // A stationary video needs only one ramp, regardless of its duration.
+        if cursor < timeRange.end {
+            append(CMTimeRange(start: cursor, end: timeRange.end), previous, previous)
+        }
+    }
+}
