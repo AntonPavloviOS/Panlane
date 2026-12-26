@@ -10,8 +10,24 @@ import CoreMedia
 
 nonisolated struct TrackingTimeline: Equatable, Sendable {
 
+    enum EndReason: Equatable, Sendable {
+        case videoEnd
+        case subjectLost
+    }
+
     let track: SubjectTrack
     let end: CMTime
+    let endReason: EndReason
+
+    init(
+        track: SubjectTrack,
+        end: CMTime,
+        endReason: EndReason = .videoEnd
+    ) {
+        self.track = track
+        self.end = end
+        self.endReason = endReason
+    }
 
     var start: CMTime {
         track.selection.frameTime

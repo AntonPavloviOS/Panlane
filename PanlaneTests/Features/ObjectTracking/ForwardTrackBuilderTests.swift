@@ -96,6 +96,38 @@ struct ForwardTrackBuilderTests {
         )
     }
 
+    @Test(
+        "Recovers only when the gap is shorter than 200 ms",
+        arguments: [Int64(199), 200, 201, 440]
+    )
+    func recoveryBoundary(gap: Int64) throws {
+        var builder = try makeBuilder()
+        try builder.append(at: .zero, rect: subject, confidence: 0.9)
+
+        for milliseconds in [Int64(40), 80, 120, 160, 200] {
+            try builder.append(
+                at: ms(milliseconds),
+                rect: nil,
+                confidence: 0
+            )
+        }
+
+        let recovery = ms(40 + gap)
+        do {
+            try builder.append(at: recovery, rect: subject, confidence: 0.9)
+            #expect(gap < 200)
+
+            let track = try builder.finish(at: ms(80 + gap))
+            #expect(track.samples.last?.frameTime == recovery)
+        } catch ObjectTrackingError.subjectLost(let time, let partial) {
+            #expect(gap >= 200)
+            #expect(time == ms(40))
+
+            let track = try #require(partial)
+            #expect(track.samples.map(\.frameTime) == [ms(0)])
+        }
+    }
+
     // MARK: - Frame Boundaries
 
     @Test("A stationary box touching the edge is valid when confidence is high")
@@ -167,6 +199,22 @@ struct ForwardTrackBuilderTests {
 
     // MARK: - End of Video
 
+    @Test("An audio tail does not extend a short loss at the end of the video")
+    func shortLossBeforeAudioTail() throws {
+        var builder = try makeBuilder()
+        try builder.append(at: ms(1880), rect: subject, confidence: 0.9)
+        try builder.append(at: ms(1920), rect: nil, confidence: 0)
+        try builder.append(at: ms(1960), rect: nil, confidence: 0)
+
+        let range = try VideoFrameReader.readingRange(
+            requested: CMTimeRange(start: .zero, end: ms(3000)),
+            track: CMTimeRange(start: .zero, end: ms(2000))
+        )
+        let result = try builder.finish(at: range.end)
+
+        #expect(result.samples.map(\.frameTime) == [ms(1880)])
+    }
+
     @Test("Confirms a pending loss if the last frame reaches the limit at EOF")
     func lossAtEnd() throws {
         var builder = try makeBuilder()
@@ -212,7 +260,11 @@ struct ForwardTrackBuilderTests {
         #expect(track.samples.map(\.frameTime) == [ms(240)])
     }
 
-    // MARK: - Timeline Validation
+}
+
+// MARK: - Input Validation
+
+extension ForwardTrackBuilderTests {
 
     @Test("Rejects duplicate timestamps even during a dropout")
     func invalidOrder() throws {

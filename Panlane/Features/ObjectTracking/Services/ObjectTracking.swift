@@ -10,5 +10,5 @@ nonisolated protocol ObjectTracking: Sendable {
     func trackForward(
         in video: ImportedVideo,
         from selection: SubjectSelection
-    ) async throws -> SubjectTrack
+    ) async throws -> TrackingTimeline
 }

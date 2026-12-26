@@ -13,21 +13,27 @@ nonisolated struct VideoFrameReader: Sendable {
     @concurrent
     func readFrames<Frame: Sendable>(
         from video: ImportedVideo,
-        in timeRange: CMTimeRange,
+        in requestedRange: CMTimeRange,
         prepare: @escaping @Sendable (CVPixelBuffer) throws -> Frame,
         onFrame: @Sendable (CMTime, Frame) async throws -> Void
-    ) async throws {
+    ) async throws -> CMTimeRange {
         defer {
             withExtendedLifetime(video) {}
         }
 
         try Task.checkCancellation()
-        try validateTimeRange(timeRange, duration: video.duration)
+        try validateTimeRange(requestedRange, duration: video.duration)
 
         let asset = AVURLAsset(url: video.url)
         let track = try await videoTrack(in: asset)
+        let trackRange = try await track.load(.timeRange)
 
         try Task.checkCancellation()
+
+        let timeRange = try Self.readingRange(
+            requested: requestedRange,
+            track: trackRange
+        )
 
         let reader = try AVAssetReader(asset: asset)
         let output = makeOutput(for: track)
@@ -72,9 +78,26 @@ nonisolated struct VideoFrameReader: Sendable {
 
         try Task.checkCancellation()
         try validateReadingResult(reader, hasFrames: hasFrames)
+
+        return timeRange
     }
 
     // MARK: - Validation
+
+    static func readingRange(
+        requested: CMTimeRange,
+        track: CMTimeRange
+    ) throws -> CMTimeRange {
+        // Keep the selected frame as the anchor. Only the end may move.
+        guard requested.isValid, requested.start.isNumeric, requested.end.isNumeric,
+              requested.duration > .zero,
+              track.isValid, track.start.isNumeric, track.end.isNumeric,
+              requested.start >= track.start, requested.start < track.end else {
+            throw VideoFrameReaderError.invalidTimeRange
+        }
+
+        return requested.intersection(track)
+    }
 
     private func validateTimeRange(
         _ timeRange: CMTimeRange,

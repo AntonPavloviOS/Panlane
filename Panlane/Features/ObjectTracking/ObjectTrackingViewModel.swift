@@ -63,17 +63,12 @@ final class ObjectTrackingViewModel {
             let result: State
 
             do {
-                let track = try await service.trackForward(
+                let timeline = try await service.trackForward(
                     in: video,
                     from: selection
                 )
 
-                result = .ready(
-                    TrackingTimeline(
-                        track: track,
-                        end: video.duration
-                    )
-                )
+                result = .ready(timeline)
             } catch ObjectTrackingError.subjectLost(
                 let time,
                 .some(let partial)
@@ -81,7 +76,8 @@ final class ObjectTrackingViewModel {
                 result = .ready(
                     TrackingTimeline(
                         track: partial,
-                        end: time
+                        end: time,
+                        endReason: .subjectLost
                     )
                 )
             } catch is CancellationError {
