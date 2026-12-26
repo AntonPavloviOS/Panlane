@@ -438,7 +438,7 @@ The forms help collect relevant information, reproduction steps, environment det
 - [x] Video playback and timeline scrubbing
 - [x] Interactive subject selection
 - [x] On-device object tracking
-- [ ] Smooth automatic reframing
+- [x] Smooth automatic reframing
 - [ ] Side-by-side crop comparison
 - [ ] Vertical video export (9:16)
 - [ ] Built-in sample video
