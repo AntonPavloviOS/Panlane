@@ -18,14 +18,13 @@ struct ObjectTrackingServiceTests {
     @Test(
         "Follows the marker from the start and midpoint",
         .serialized,
-        arguments: [0, 25]
+        arguments: [0, 25], [false, true]
     )
-    func tracksMarker(startFrame: Int) async throws {
-        let video = try await VideoImportService().importSample(
-            named: "TrackingMarker",
-            withExtension: "mp4",
-            in: Bundle(for: TrackingBundleToken.self)
-        )
+    func tracksMarker(startFrame: Int, longerAsset: Bool) async throws {
+        let marker = try await loadMarker()
+
+        // Keep the real two-second track. Simulate a longer container.
+        let video = longerAsset ? extendingDuration(of: marker) : marker
 
         // The 96 x 96 marker starts at (64, 60)
         // and moves 8 pixels per frame.
@@ -48,11 +47,18 @@ struct ObjectTrackingServiceTests {
             )
         )
 
-        let track = try await ObjectTrackingService().trackForward(
+        let timeline = try await ObjectTrackingService().trackForward(
             in: video,
             from: selection
         )
 
+        #expect(timeline.end == marker.duration)
+        #expect(timeline.endReason == .videoEnd)
+        #expect(timeline.rect(at: CMTime(value: 49, timescale: 25)) != nil)
+        #expect(timeline.rect(at: marker.duration) == nil)
+        #expect(timeline.rect(at: CMTime(value: 5, timescale: 2)) == nil)
+
+        let track = timeline.track
         let first = try #require(track.samples.first)
         let last = try #require(track.samples.last)
 
@@ -67,11 +73,57 @@ struct ObjectTrackingServiceTests {
         )
 
         #expect(last.frameTime >= CMTime(value: 47, timescale: 25))
-        #expect(last.frameTime < video.duration)
+        #expect(last.frameTime < timeline.end)
 
         #expect(abs(first.normalizedRect.midX - rect.midX) < 0.07)
         #expect(abs(last.normalizedRect.midX - 0.7875) < 0.07)
         #expect(abs(last.normalizedRect.midY - 0.30) < 0.07)
+
+        // Check the box shown halfway through the tracked interval.
+        let middleFrame = (startFrame + 49) / 2
+        let middleTime = CMTime(value: Int64(middleFrame), timescale: 25)
+        let box = try #require(timeline.rect(at: middleTime))
+        let expectedX = CGFloat(64 + 8 * middleFrame + 48) / 640
+        #expect(abs(box.midX - expectedX) < 0.07)
+    }
+
+    @Test("Rejects a selection at the video track end inside a longer asset")
+    func rejectsSelectionAfterLastFrame() async throws {
+        let marker = try await loadMarker()
+        let video = extendingDuration(of: marker)
+        let selection = try makeSelection(at: marker.duration)
+
+        await #expect(throws: ObjectTrackingError.invalidSelectionTime) {
+            try await ObjectTrackingService().trackForward(
+                in: video,
+                from: selection
+            )
+        }
+    }
+
+    @Test("A delayed video track uses its absolute end and preserves shorter requests")
+    func delayedTrack() throws {
+        let start = CMTime(value: 1, timescale: 1)
+        let track = CMTimeRange(
+            start: start,
+            duration: CMTime(value: 2, timescale: 1)
+        )
+        let long = CMTimeRange(start: start, end: CMTime(value: 4, timescale: 1))
+        let short = CMTimeRange(start: start, end: CMTime(value: 5, timescale: 2))
+
+        let clipped = try VideoFrameReader.readingRange(requested: long, track: track)
+        let unchanged = try VideoFrameReader.readingRange(requested: short, track: track)
+
+        #expect(clipped.start == start)
+        #expect(clipped.end == CMTime(value: 3, timescale: 1))
+        #expect(unchanged == short)
+
+        #expect(throws: VideoFrameReaderError.invalidTimeRange) {
+            try VideoFrameReader.readingRange(
+                requested: CMTimeRange(start: .zero, end: track.end),
+                track: track
+            )
+        }
     }
 
     @Test("Rejects a selection at the end of the video")
@@ -101,6 +153,24 @@ struct ObjectTrackingServiceTests {
                 from: selection
             )
         }
+    }
+
+    private func loadMarker() async throws -> ImportedVideo {
+        try await VideoImportService().importSample(
+            named: "TrackingMarker",
+            withExtension: "mp4",
+            in: Bundle(for: TrackingBundleToken.self)
+        )
+    }
+
+    private func extendingDuration(of marker: ImportedVideo) -> ImportedVideo {
+        ImportedVideo(
+            source: marker.source,
+            duration: CMTime(value: 3, timescale: 1),
+            naturalSize: marker.naturalSize,
+            preferredTransform: marker.preferredTransform,
+            nominalFrameRate: marker.nominalFrameRate
+        )
     }
 
     private func makeSelection(

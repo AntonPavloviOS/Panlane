@@ -63,17 +63,21 @@ struct ObjectTrackingViewModelTests {
         )
     }
 
-    @Test("A complete track ends at the video duration")
-    func completeTrack() async throws {
+    @Test(
+        "Preserves the video track end even when the asset is longer",
+        arguments: [Int64(1), 2]
+    )
+    func completeTrack(endSeconds: Int64) async throws {
         expectIdle()
 
         let (operation, reply) = try await start()
 
-        reply.resume(returning: track)
+        let end = CMTime(value: endSeconds, timescale: 1)
+        reply.resume(returning: TrackingTimeline(track: track, end: end))
 
         await operation.wait()
 
-        expectReady(until: video.duration)
+        expectReady(until: end)
     }
 
     @Test("A partial track ends at the first unreliable frame")
@@ -91,7 +95,7 @@ struct ObjectTrackingViewModelTests {
 
         await operation.wait()
 
-        expectReady(until: cutoff)
+        expectReady(until: cutoff, reason: .subjectLost)
     }
 
     @Test("Preserves errors without a usable track", arguments: [
@@ -139,7 +143,7 @@ struct ObjectTrackingViewModelTests {
         #expect(operation.isCancelled)
         expectIdle()
 
-        reply.resume(returning: track)
+        reply.resume(returning: TrackingTimeline(track: track, end: video.duration))
 
         await operation.wait()
 
@@ -154,7 +158,7 @@ struct ObjectTrackingViewModelTests {
         #expect(first.isCancelled)
         #expect(!second.isCancelled)
 
-        newReply.resume(returning: track)
+        newReply.resume(returning: TrackingTimeline(track: track, end: video.duration))
 
         await second.wait()
 
@@ -194,7 +198,10 @@ struct ObjectTrackingViewModelTests {
         }
     }
 
-    private func expectReady(until end: CMTime) {
+    private func expectReady(
+        until end: CMTime,
+        reason: TrackingTimeline.EndReason = .videoEnd
+    ) {
         guard case .ready(let timeline) = model.state else {
             Issue.record("Expected a tracking timeline")
             return
@@ -203,7 +210,8 @@ struct ObjectTrackingViewModelTests {
         #expect(
             timeline == TrackingTimeline(
                 track: track,
-                end: end
+                end: end,
+                endReason: reason
             )
         )
     }
@@ -211,7 +219,7 @@ struct ObjectTrackingViewModelTests {
 
 private nonisolated struct ControlledTracker: ObjectTracking {
 
-    typealias Reply = CheckedContinuation<SubjectTrack, any Error>
+    typealias Reply = CheckedContinuation<TrackingTimeline, any Error>
 
     let channel = AsyncStream<Reply>.makeStream()
 
@@ -219,7 +227,7 @@ private nonisolated struct ControlledTracker: ObjectTracking {
     func trackForward(
         in video: ImportedVideo,
         from selection: SubjectSelection
-    ) async throws -> SubjectTrack {
+    ) async throws -> TrackingTimeline {
         try await withCheckedThrowingContinuation { reply in
             channel.continuation.yield(reply)
         }

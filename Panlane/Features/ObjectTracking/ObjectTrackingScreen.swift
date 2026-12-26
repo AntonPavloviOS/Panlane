@@ -72,7 +72,7 @@ struct ObjectTrackingScreen: View {
                     .accessibilityHidden(true)
             }
 
-            if timeline.end < playback.video.duration {
+            if timeline.endReason == .subjectLost {
                 let time = Duration.seconds(
                     timeline.end.seconds
                 ).formatted(

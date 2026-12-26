@@ -18,7 +18,7 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
     func trackForward(
         in video: ImportedVideo,
         from selection: SubjectSelection
-    ) async throws -> SubjectTrack {
+    ) async throws -> TrackingTimeline {
         try Task.checkCancellation()
 
         let start = selection.frameTime
@@ -36,21 +36,26 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
 
         let session = try TrackingSession(selection: selection)
 
-        try await VideoFrameReader().readFrames(
-            from: video,
-            in: CMTimeRange(start: start, end: video.duration),
-            prepare: { buffer in
-                ImageRequestHandler(
-                    buffer,
-                    orientation: orientation
-                )
-            },
-            onFrame: { time, handler in
-                try await session.process(handler, at: time)
-            }
-        )
+        let range: CMTimeRange
+        do {
+            range = try await VideoFrameReader().readFrames(
+                from: video,
+                in: CMTimeRange(start: start, end: video.duration),
+                prepare: { buffer in
+                    ImageRequestHandler(buffer, orientation: orientation)
+                },
+                onFrame: { time, handler in
+                    try await session.process(handler, at: time)
+                }
+            )
+        } catch VideoFrameReaderError.invalidTimeRange {
+            throw ObjectTrackingError.invalidSelectionTime
+        } catch VideoFrameReaderError.noFrames {
+            throw ObjectTrackingError.noObservations
+        }
 
-        return try await session.finish(at: video.duration)
+        let track = try await session.finish(at: range.end)
+        return TrackingTimeline(track: track, end: range.end)
     }
 }
 
@@ -185,6 +190,9 @@ nonisolated struct ForwardTrackBuilder {
             return
         }
 
+        // A reliable frame must not erase a gap that already reached the limit.
+        try checkLoss(at: time)
+
         let bounds = CGRect(
             x: 0,
             y: 0,
@@ -200,7 +208,6 @@ nonisolated struct ForwardTrackBuilder {
                 weakSince = time
             }
 
-            try checkLoss(at: time)
             return
         }
 
