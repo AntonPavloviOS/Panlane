@@ -193,6 +193,66 @@
         }
       }
     },
+    "reframingPreviewMode" : {
+      "comment" : "Picker for switching between the tracked source and the vertical preview.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview mode"
+          }
+        }
+      }
+    },
+    "reframingPreviewOriginal" : {
+      "comment" : "Preview of the source video with the tracking box.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
+          }
+        }
+      }
+    },
+    "reframingPreviewUnavailable" : {
+      "comment" : "Message shown when the vertical preview cannot be prepared.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to prepare the 9:16 preview."
+          }
+        }
+      }
+    },
+    "reframingPreviewVertical" : {
+      "comment" : "Preview of the video reframed to a vertical aspect ratio.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "9:16"
+          }
+        }
+      }
+    },
+    "reframingPreviewVideoEnded" : {
+      "comment" : "Shown when the video track ends before the rest of the media.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video track ended"
+          }
+        }
+      }
+    },
     "subjectSelectionAdjustCompactMessage" : {
       "comment" : "Short adjustment instructions for limited vertical space.",
       "extractionState" : "manual",

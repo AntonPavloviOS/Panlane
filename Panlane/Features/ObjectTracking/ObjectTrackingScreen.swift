@@ -66,7 +66,7 @@ struct ObjectTrackingScreen: View {
         _ timeline: TrackingTimeline
     ) -> some View {
         VStack(spacing: Spacing.small) {
-            VideoPlaybackContent(model: playback) { mapper in
+            ReframingPreviewContent(model: playback, tracking: timeline) { mapper in
                 trackingBox(timeline, mapper: mapper)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
