@@ -4,7 +4,7 @@
 
 **Intelligent video reframing for iOS.**
 
-Panlane turns a landscape video into a **9:16 clip that follows the subject you select**. Preview the framing on your iPhone, then save a **1080 × 1920 MP4** to Photos. Tracking, reframing and export all run on the device.
+Panlane turns a landscape video into a **9:16 clip that follows the subject you select**. Preview the framing on your iPhone, then save a **vertical MP4 up to 4K** to Photos. Tracking, reframing and export all run on the device.
 
 ## Preview
 
@@ -92,7 +92,9 @@ The preview and the exported video share that path. If you select a subject half
 
 ### Vertical Video Export
 
-- Save a new 1080 × 1920 MP4 to Photos and keep the original video intact.
+- **Auto** selects the largest even 9:16 frame that fits the crop, up to 2160 × 3840. A 3840 × 2160 landscape video yields 1206 × 2144. A 2160 × 3840 portrait video keeps its full resolution.
+- Choose **720p**, **1080p** or **4K** for a specific resolution. Panlane shows the output dimensions and warns if the crop needs enlarging. After saving, it shows the size of the finished MP4 when available.
+- Panlane saves a new MP4 and leaves the source intact. Compatible full-frame clips can keep their original encoding when the export requires no resizing or trimming.
 - Panlane keeps the source audio in sync and trims any audio that extends past the last video frame.
 - Cancel while rendering, retry a failed export or open Settings if Photos access is denied.
 - Panlane requests add-only access to Photos when you save a video.
@@ -176,7 +178,7 @@ The project configuration and CI workflow are the source of truth for developmen
 6. Tap **Choose video** and select a clip from Photos.
 7. Pause on a clear frame, select the subject and tap **Track subject**.
 8. Switch to **9:16** and play the video to review the framing.
-9. Tap the export icon in the upper-right corner, then **Save to Photos**. Allow Panlane to add videos if prompted.
+9. Tap the export icon, choose a quality or keep **Auto**, then tap **Save to Photos**. Allow Panlane to add videos if prompted.
 
 <details>
 <summary><strong>Adding Videos to the Simulator</strong></summary>
@@ -195,7 +197,7 @@ Replace the file path with the location of your video.
 
 Panlane uses Swift Testing for unit and integration tests across import, playback, tracking, reframing and export.
 
-The [export integration tests](PanlaneTests/Features/VideoExport/VideoExportServiceTests.swift) render a short clip and inspect the actual MP4. They check that a moving marker stays near the center at the beginning, middle and end of the clip. A fixed center crop would miss the marker near both ends.
+The [export integration tests](PanlaneTests/Features/VideoExport/VideoExportServiceTests.swift) render a short clip and inspect the actual MP4. They check that a moving marker stays near the center at the beginning, middle and end of the clip. A fixed center crop would miss the marker near both ends. A second test checks the display resolution and frame rate of a rotated 4K60 clip.
 
 Controlled test doubles let tests finish asynchronous operations in a specific order. For example, a [cancellation test](PanlaneTests/Features/VideoExport/VideoExportViewModelTests.swift) finishes a cancelled export after a successful retry and verifies that only the second file reaches Photos.
 

@@ -18,6 +18,14 @@ nonisolated final class ExportedVideo: Sendable {
     let url = FileManager.default.temporaryDirectory
         .appending(path: "Panlane-\(UUID().uuidString).mp4")
 
+    // Read only the finished file's metadata, off the main actor.
+    @concurrent
+    func byteCount() async -> Int64? {
+        guard let bytes = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              bytes > 0 else { return nil }
+        return Int64(bytes)
+    }
+
     deinit {
         try? FileManager.default.removeItem(at: url)
     }
@@ -25,7 +33,11 @@ nonisolated final class ExportedVideo: Sendable {
 
 nonisolated protocol VideoExporting: Sendable {
     @concurrent
-    func export(video: ImportedVideo, preview: ReframingPreview) async throws -> ExportedVideo
+    func export(
+        video: ImportedVideo,
+        preview: ReframingPreview,
+        quality: VideoExportQuality
+    ) async throws -> ExportedVideo
 }
 
 nonisolated struct VideoExportService: VideoExporting {
@@ -33,40 +45,111 @@ nonisolated struct VideoExportService: VideoExporting {
     @concurrent
     func export(
         video: ImportedVideo,
-        preview: ReframingPreview
+        preview: ReframingPreview,
+        quality: VideoExportQuality = .automatic
     ) async throws -> ExportedVideo {
         defer { withExtendedLifetime(video) {} }
+        let (session, size) = try await makeSession(
+            video: video, preview: preview, quality: quality
+        )
         try Task.checkCancellation()
+        let output: ExportedVideo
+        if #available(iOS 26.0, *),
+           quality == .hd720,
+           session.presetName == AVAssetExportPresetHEVCHighestQuality,
+           let composition = session.videoComposition,
+           let encoded = try await HDVideoEncoder.encode(
+               asset: session.asset, composition: composition, range: session.timeRange
+           ) {
+            output = encoded
+        } else {
+            try Task.checkCancellation()
+            output = ExportedVideo()
+            try await session.export(to: output.url, as: .mp4)
+        }
+        try Task.checkCancellation()
+        try await verifySize(of: output.url, expected: size)
+        try Task.checkCancellation()
+        return output
+    }
 
+    // MARK: - Session Configuration
+
+    private func makeSession(
+        video: ImportedVideo,
+        preview: ReframingPreview,
+        quality: VideoExportQuality
+    ) async throws -> (AVAssetExportSession, CGSize) {
+        try Task.checkCancellation()
         let asset = AVURLAsset(url: video.url)
         let track = try await VideoFrameReader().videoTrack(in: asset)
         let range = try await track.load(.timeRange)
-
-        guard let plan = VideoExportPlan(video: video, preview: preview, trackRange: range) else {
+        guard let plan = VideoExportPlan(
+            video: video, preview: preview, trackRange: range, quality: quality
+        ) else {
             throw VideoExportError.invalidTimeline
         }
 
-        let composition = try await makeComposition(asset: asset, track: track, plan: plan)
         try Task.checkCancellation()
-
-        // Keep the original audio in sync, clipping both streams to the visible video.
-        guard let session = AVAssetExportSession(
-            asset: asset,
-            presetName: AVAssetExportPresetHighestQuality
-        ) else {
-            throw VideoExportError.unsupportedExport
+        if plan.canPassThrough, let session = try await passthrough(for: asset) {
+            return (session, plan.renderSize)
         }
 
-        session.timeRange = plan.timeRange
-        session.videoComposition = composition
-        guard session.supportedFileTypes.contains(.mp4) else {
-            throw VideoExportError.unsupportedExport
-        }
+        let composition = try await makeComposition(
+            asset: asset, track: track, plan: plan
+        )
+        let session = try await encodingSession(
+            asset: asset, composition: composition, timeRange: plan.timeRange
+        )
+        return (session, plan.renderSize)
+    }
 
-        let output = ExportedVideo()
-        try await session.export(to: output.url, as: .mp4)
-        try Task.checkCancellation()
-        return output
+    private func passthrough(for asset: AVURLAsset) async throws -> AVAssetExportSession? {
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let preset = AVAssetExportPresetPassthrough
+        guard tracks.count == 1,
+              await AVAssetExportSession.compatibility(
+                  ofExportPreset: preset, with: asset, outputFileType: .mp4
+              ),
+              let session = AVAssetExportSession(asset: asset, presetName: preset),
+              session.supportedFileTypes.contains(.mp4) else {
+            return nil
+        }
+        return session
+    }
+
+    private func encodingSession(
+        asset: AVURLAsset,
+        composition: AVVideoComposition,
+        timeRange: CMTimeRange
+    ) async throws -> AVAssetExportSession {
+        // Resolution is set by the composition. Prefer HEVC at every size.
+        let presets = [AVAssetExportPresetHEVCHighestQuality, AVAssetExportPresetHighestQuality]
+
+        for preset in presets {
+            try Task.checkCancellation()
+            guard await AVAssetExportSession.compatibility(
+                ofExportPreset: preset, with: asset, outputFileType: .mp4
+            ), let session = AVAssetExportSession(asset: asset, presetName: preset) else {
+                continue
+            }
+            session.timeRange = timeRange
+            session.videoComposition = composition
+            if session.supportedFileTypes.contains(.mp4) {
+                return session
+            }
+        }
+        throw VideoExportError.unsupportedExport
+    }
+
+    // Check metadata without decoding frames. Never label a downscaled file as 4K.
+    private func verifySize(of url: URL, expected: CGSize) async throws {
+        let asset = AVURLAsset(url: url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        guard let track = tracks.first else { throw VideoExportError.unsupportedExport }
+        let (size, transform) = try await track.load(.naturalSize, .preferredTransform)
+        let bounds = CGRect(origin: .zero, size: size).applying(transform).standardized
+        guard bounds.size == expected else { throw VideoExportError.unsupportedExport }
     }
 
     // MARK: - Video Composition
@@ -88,7 +171,7 @@ nonisolated struct VideoExportService: VideoExporting {
             )
             var configuration = try await AVVideoComposition.Configuration(for: asset)
             configuration.instructions = [AVVideoCompositionInstruction(configuration: instruction)]
-            configuration.renderSize = VideoExportPlan.renderSize
+            configuration.renderSize = plan.renderSize
             configuration.frameDuration = plan.frameDuration
             configuration.sourceTrackIDForFrameTiming = track.trackID
             return AVVideoComposition(configuration: configuration)
@@ -104,7 +187,7 @@ nonisolated struct VideoExportService: VideoExporting {
 
             let composition = AVMutableVideoComposition()
             composition.instructions = [instruction]
-            composition.renderSize = VideoExportPlan.renderSize
+            composition.renderSize = plan.renderSize
             composition.frameDuration = plan.frameDuration
             composition.sourceTrackIDForFrameTiming = track.trackID
             return composition

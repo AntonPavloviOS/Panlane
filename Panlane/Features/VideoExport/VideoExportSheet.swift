@@ -5,6 +5,7 @@
 //  Created by Anton on 12/26/26.
 //
 
+import Foundation
 import SwiftUI
 import UIKit
 
@@ -18,20 +19,36 @@ struct VideoExportSheet: View {
     @State private var model = VideoExportViewModel()
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: Spacing.xLarge) {
-                status
-                actions
+        ViewThatFits(in: .vertical) {
+            if model.state == .ready {
+                content(statusPadding: Spacing.xLarge + Spacing.small)
             }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(Spacing.xLarge)
+
+            ScrollView {
+                content(statusPadding: 0)
+            }
+            .defaultScrollAnchor(.center, for: .alignment)
         }
-        .defaultScrollAnchor(.center, for: .alignment)
+        .frame(maxHeight: .infinity)
         .presentationDetents([.medium, .large])
         .presentationBackground(Color(.appBackground))
         .interactiveDismissDisabled(model.isBusy)
         .onDisappear { model.cancel() }
+    }
+
+    private func content(statusPadding: CGFloat) -> some View {
+        VStack(spacing: Spacing.xLarge) {
+            // Symmetric padding keeps the heading in place as the actions move down.
+            VStack(spacing: Spacing.xLarge) {
+                status
+            }
+            .padding(.vertical, statusPadding)
+
+            actions
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(Spacing.xLarge)
     }
 
     // MARK: - Status
@@ -41,8 +58,7 @@ struct VideoExportSheet: View {
         switch model.state {
         case .ready:
             heading(.videoExportTitle, icon: "rectangle.portrait")
-            Text(.videoExportFormat)
-                .foregroundStyle(Color(.textSecondary))
+            qualityOptions
             if preview.isPastVideo(at: video.duration) {
                 Text(.videoExportAudioEnd)
                     .font(.footnote)
@@ -54,13 +70,64 @@ struct VideoExportSheet: View {
             progress(.videoExportRendering)
         case .saving:
             progress(.videoExportSaving)
-        case .saved:
+        case .saved(let quality, let bytes):
             heading(.videoExportSaved, icon: "checkmark.circle")
+            if let size = quality.renderSize(for: video.displaySize) {
+                formatLabel(size, bytes: bytes)
+            }
         case .denied:
             heading(.videoExportDenied, icon: "lock.circle")
         case .failed:
             heading(.videoExportFailed, icon: "exclamationmark.triangle")
+            qualityOptions
         }
+    }
+
+    // MARK: - Quality
+
+    private var renderSize: CGSize? {
+        model.quality.renderSize(for: video.displaySize)
+    }
+
+    private var qualityOptions: some View {
+        VStack(spacing: Spacing.small) {
+            LabeledContent {
+                Picker(selection: $model.quality) {
+                    Text(.videoExportAutomatic).tag(VideoExportQuality.automatic)
+                    Text(verbatim: "720p").tag(VideoExportQuality.hd720)
+                    Text(verbatim: "1080p").tag(VideoExportQuality.fullHD)
+                    Text(verbatim: "4K").tag(VideoExportQuality.ultraHD)
+                } label: {
+                    Text(.videoExportQuality)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            } label: {
+                Text(.videoExportQuality)
+            }
+
+            if let size = renderSize {
+                formatLabel(size)
+                if model.quality.requiresUpscaling(for: video.displaySize) {
+                    Text(.videoExportUpscaling)
+                        .font(.footnote)
+                        .foregroundStyle(Color(.textSecondary))
+                }
+            } else {
+                Text(.videoExportSizeUnavailable)
+                    .font(.footnote)
+            }
+        }
+    }
+
+    private func formatLabel(_ size: CGSize, bytes: Int64? = nil) -> some View {
+        var label = "MP4 · \(Int(size.width)) × \(Int(size.height))"
+        if let bytes {
+            label += " · " + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        }
+        return Text(verbatim: label)
+            .font(.subheadline)
+            .foregroundStyle(Color(.textSecondary))
     }
 
     private func heading(_ title: LocalizedStringResource, icon: String) -> some View {
@@ -89,6 +156,7 @@ struct VideoExportSheet: View {
         case .ready:
             Button(.videoExportSave, systemImage: "square.and.arrow.down", action: save)
                 .buttonStyle(PrimaryButtonStyle())
+                .disabled(renderSize == nil)
         case .saved:
             Button(.commonDone) { dismiss() }
                 .buttonStyle(PrimaryButtonStyle())
@@ -102,11 +170,12 @@ struct VideoExportSheet: View {
         case .failed:
             Button(.commonRetry, action: save)
                 .buttonStyle(PrimaryButtonStyle())
+                .disabled(renderSize == nil)
         case .requestingAccess, .exporting, .saving:
             EmptyView()
         }
 
-        if model.state != .saving, model.state != .saved {
+        if model.state != .saving, !model.hasSaved {
             Button(.commonCancel, role: .cancel) {
                 model.cancel()
                 dismiss()

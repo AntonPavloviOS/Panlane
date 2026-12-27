@@ -21,11 +21,12 @@ nonisolated enum ExportFixture {
     static func video(
         size: CGSize = CGSize(width: 640, height: 360),
         transform: CGAffineTransform = .identity,
-        rate: Float = 25
+        rate: Float = 25,
+        frameCount: Int = 75
     ) -> ImportedVideo {
         ImportedVideo(
             source: .sample(URL(fileURLWithPath: "/unused.mp4")),
-            duration: time(75),
+            duration: time(frameCount),
             naturalSize: size,
             preferredTransform: transform,
             nominalFrameRate: rate

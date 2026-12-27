@@ -16,7 +16,7 @@ final class VideoExportViewModel {
         case requestingAccess
         case exporting
         case saving
-        case saved
+        case saved(quality: VideoExportQuality, byteCount: Int64?)
         case denied
         case failed
     }
@@ -30,6 +30,13 @@ final class VideoExportViewModel {
     }
 
     private(set) var state: State = .ready
+
+    var quality: VideoExportQuality = .automatic
+
+    var hasSaved: Bool {
+        if case .saved = state { return true }
+        return false
+    }
 
     var canCancel: Bool {
         state == .requestingAccess || state == .exporting
@@ -59,7 +66,8 @@ final class VideoExportViewModel {
 
     @discardableResult
     func start(video: ImportedVideo, preview: ReframingPreview) -> Operation? {
-        guard !isBusy, state != .saved else { return nil }
+        guard !isBusy, !hasSaved else { return nil }
+        let requested = quality
         state = .requestingAccess
 
         let task = Task { [weak self, library, exporter] in
@@ -77,14 +85,18 @@ final class VideoExportViewModel {
                 }
 
                 self?.state = .exporting
-                let file = try await exporter.export(video: video, preview: preview)
+                let file = try await exporter.export(
+                    video: video, preview: preview, quality: requested
+                )
+                try Task.checkCancellation()
+                let bytes = await file.byteCount()
                 try Task.checkCancellation()
 
                 // Once the file is handed to Photos, wait for its definitive result.
                 guard let self else { return }
                 self.state = .saving
                 try await library.save(file)
-                self.state = .saved
+                self.state = .saved(quality: requested, byteCount: bytes)
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.state = .failed
