@@ -1,10 +1,12 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/Panlane-Dark.webp"><img src="docs/assets/Panlane-Any.webp" width="48" height="48" align="absmiddle" alt=""></picture> Panlane
 
-[![Swift](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswift.json)](https://swift.org) [![iOS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fios.json)](https://developer.apple.com/ios/) [![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/) [![Xcode](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fxcode.json)](https://developer.apple.com/xcode/) [![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/AntonPavloviOS/Panlane/branch/main/graph/badge.svg)](https://codecov.io/gh/AntonPavloviOS/Panlane) [![SwiftLint](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswiftlint.json)](https://github.com/realm/SwiftLint) [![Release](https://img.shields.io/github/v/release/AntonPavloviOS/Panlane?include_prereleases&label=release)](https://github.com/AntonPavloviOS/Panlane/releases) [![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-B91C1C)](LICENSE)
+[![Swift](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswift.json)](https://swift.org) [![iOS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fios.json)](https://developer.apple.com/ios/) [![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/) [![Xcode](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fxcode.json)](https://developer.apple.com/xcode/) [![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/AntonPavloviOS/Panlane/branch/main/graph/badge.svg)](https://codecov.io/gh/AntonPavloviOS/Panlane) [![SwiftLint](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswiftlint.json)](https://github.com/realm/SwiftLint) [![Release](https://img.shields.io/github/v/release/AntonPavloviOS/Panlane?include_prereleases&label=release)](https://github.com/AntonPavloviOS/Panlane/releases) [![Roadmap](https://img.shields.io/badge/Roadmap-GitHub%20Projects-8250DF?logo=github&logoColor=white)](https://github.com/users/AntonPavloviOS/projects/2) [![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-B91C1C)](LICENSE)
 
 **Intelligent video reframing for iOS.**
 
 Panlane turns a landscape video into a **9:16 clip that follows the subject you select**. Preview the framing on your iPhone, then save a **vertical MP4 up to 4K** to Photos. Tracking, reframing and export all run on the device.
+
+[Development Roadmap](https://github.com/users/AntonPavloviOS/projects/2) · [Releases](https://github.com/AntonPavloviOS/Panlane/releases) · [CI Pipeline](https://github.com/AntonPavloviOS/Panlane/actions) · [Code Coverage](https://codecov.io/gh/AntonPavloviOS/Panlane)
 
 ## Preview
 
@@ -159,7 +161,7 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 | Dependency Management | Swift Package Manager |
 | Automation | GitHub Actions, Python, GitHub CLI |
 | Localization | String Catalogs |
-| Repository Management | GitHub Rulesets, Issue Forms, Pull Request Templates |
+| Repository Management | GitHub Projects, GitHub Rulesets, Issue Forms, Pull Request Templates |
 
 ## Development Environment
 
@@ -470,9 +472,24 @@ Structured GitHub Issue Forms are available for bug reports, feature requests an
 
 The forms help collect relevant information, reproduction steps, environment details and performance observations.
 
+### Project Management
+
+Panlane uses GitHub Projects as a centralized development board for feature planning, prioritization and progress tracking.
+
+**Backlog → Ready → In Progress → In Review → Done**
+
+- Centralized backlog and feature prioritization
+- Issue-driven development with linked pull requests
+- Automated status transitions through GitHub Projects workflows
+- Transparent tracking of development progress
+
+[![Explore the Roadmap](https://img.shields.io/badge/Explore_the_Roadmap-8250DF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/users/AntonPavloviOS/projects/2)
+
 ## Roadmap
 
-Panlane is in active development. The checklists below track product features, engineering work and distribution.
+Panlane is in active development. Upcoming features, priorities and development progress are tracked on the [Panlane Roadmap](https://github.com/users/AntonPavloviOS/projects/2).
+
+The checklists below summarize major product, engineering and distribution milestones.
 
 <details open>
 <summary><strong>Product Development</strong></summary>
@@ -508,6 +525,9 @@ Panlane is in active development. The checklists below track product features, e
 - [x] Automated badge generator tests
 - [x] Structured GitHub Issue Forms
 - [x] Standardized Pull Request Template
+- [x] GitHub Projects development board
+- [x] Automated project status workflows
+- [x] Feature prioritization and issue tracking
 - [ ] Automated architecture visualization
 - [ ] Automated dependency updates
 - [x] Automated test metrics
