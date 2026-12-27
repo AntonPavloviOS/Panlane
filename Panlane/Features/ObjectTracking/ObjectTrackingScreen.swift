@@ -66,11 +66,7 @@ struct ObjectTrackingScreen: View {
         _ timeline: TrackingTimeline
     ) -> some View {
         VStack(spacing: Spacing.small) {
-            ReframingPreviewContent(model: playback, tracking: timeline) { mapper in
-                trackingBox(timeline, mapper: mapper)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
+            ReframingPreviewContent(model: playback, tracking: timeline)
 
             if timeline.endReason == .subjectLost {
                 let time = Duration.seconds(
@@ -108,37 +104,6 @@ struct ObjectTrackingScreen: View {
                 .padding(.horizontal, Spacing.xLarge)
                 .padding(.bottom, Spacing.small)
             }
-        }
-    }
-
-    // MARK: - Tracking Overlay
-
-    @ViewBuilder
-    private func trackingBox(
-        _ timeline: TrackingTimeline,
-        mapper: VideoCoordinateMapper
-    ) -> some View {
-        if playback.state == .playing {
-            TimelineView(.animation) { _ in
-                box(timeline, mapper: mapper)
-            }
-        } else if playback.state == .paused ||
-                    playback.state == .waiting {
-            box(timeline, mapper: mapper)
-        }
-    }
-
-    @ViewBuilder
-    private func box(
-        _ timeline: TrackingTimeline,
-        mapper: VideoCoordinateMapper
-    ) -> some View {
-        if let rect = timeline.rect(
-            at: playback.player.currentTime()
-        ),
-           let frame = mapper.displayRect(from: rect) {
-            Path { $0.addRect(frame) }
-                .stroke(Color.accentColor, lineWidth: 2)
         }
     }
 
