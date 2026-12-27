@@ -289,6 +289,30 @@
         }
       }
     },
+    "sampleVideoErrorMessage" : {
+      "comment" : "Description when the bundled sample cannot open or play.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sample video couldn’t be played. Try again or choose a video from Photos."
+          }
+        }
+      }
+    },
+    "sampleVideoTitle" : {
+      "comment" : "Navigation title for the built-in framing comparison.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sample Video"
+          }
+        }
+      }
+    },
     "subjectSelectionAdjustCompactMessage" : {
       "comment" : "Short adjustment instructions for limited vertical space.",
       "extractionState" : "manual",

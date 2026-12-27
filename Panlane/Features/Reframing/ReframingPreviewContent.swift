@@ -5,14 +5,17 @@
 //  Created by Anton on 12/26/26.
 //
 
+import AVFoundation
 import SwiftUI
 
-struct ReframingPreviewContent<Overlay: View>: View {
+struct ReframingPreviewContent: View {
 
     let model: VideoPlaybackViewModel
     let tracking: TrackingTimeline
-    @ViewBuilder let makeOverlay: (VideoCoordinateMapper) -> Overlay
 
+    @Environment(\.scenePhase) private var scenePhase
+
+    @State private var didStartSample = false
     @State private var preview: ReframingPreview?
     @State private var selectedMode: ReframingLayout.Mode?
     @State private var preparationFailed = false
@@ -35,11 +38,16 @@ struct ReframingPreviewContent<Overlay: View>: View {
             modeControl
                 .padding(.horizontal, Spacing.xLarge)
 
-            VideoPlaybackContent(
-                model: model,
-                layout: layout,
-                makeOverlay: makeOverlay
-            )
+            VideoPlaybackContent(model: model, layout: layout) { mapper in
+                trackingBox(mapper)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .onChange(of: shouldStartSample, initial: true) { _, ready in
+            guard ready else { return }
+            didStartSample = true
+            model.togglePlayback()
         }
         .toolbar {
             if context.canExport(layout) {
@@ -58,6 +66,36 @@ struct ReframingPreviewContent<Overlay: View>: View {
             }
         }
     }
+
+    // The player and the crop path can finish preparing in either order.
+    private var shouldStartSample: Bool {
+        context == .demo && !didStartSample && scenePhase == .active &&
+            preview != nil && model.state == .paused
+    }
+
+    // MARK: - Tracking Overlay
+
+    @ViewBuilder
+    private func trackingBox(_ mapper: VideoCoordinateMapper) -> some View {
+        if model.state == .playing {
+            TimelineView(.animation) { _ in
+                box(mapper)
+            }
+        } else if model.state == .paused || model.state == .waiting {
+            box(mapper)
+        }
+    }
+
+    @ViewBuilder
+    private func box(_ mapper: VideoCoordinateMapper) -> some View {
+        if let rect = tracking.rect(at: model.player.currentTime()),
+           let frame = mapper.displayRect(from: rect) {
+            Path { $0.addRect(frame) }
+                .stroke(Color.accentColor, lineWidth: 2)
+        }
+    }
+
+    // MARK: - Preview Modes
 
     @ViewBuilder
     private var modeControl: some View {

@@ -13,6 +13,7 @@ struct HomeScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var viewModel: VideoImportViewModel
+    @State private var isSamplePresented = false
     @State private var isVideoPickerPresented = false
     @State private var selectedVideo: PhotosPickerItem?
     @State private var overlayDelayElapsed = false
@@ -51,6 +52,9 @@ struct HomeScreen: View {
         NavigationStack {
             homeContent
                 .toolbarVisibility(.hidden, for: .navigationBar)
+                .navigationDestination(isPresented: $isSamplePresented) {
+                    SampleVideoScreen()
+                }
                 .navigationDestination(
                     isPresented: isPlaybackPresented
                 ) {
@@ -87,7 +91,10 @@ struct HomeScreen: View {
     }
 
     private var homeContent: some View {
-        HomeView(onChooseVideo: presentVideoPicker)
+        HomeView(
+            onChooseVideo: presentVideoPicker,
+            onTrySampleVideo: presentSampleVideo
+        )
             .allowsHitTesting(!viewModel.isImporting)
             .accessibilityHidden(isOverlayVisible)
             .overlay {
@@ -134,6 +141,12 @@ struct HomeScreen: View {
                     Text(.videoImportInvalidVideo)
                 }
             }
+    }
+
+    private func presentSampleVideo() {
+        guard !viewModel.isImporting, !isVideoPickerPresented else { return }
+
+        isSamplePresented = true
     }
 
     private func presentVideoPicker() {

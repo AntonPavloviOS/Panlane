@@ -67,6 +67,12 @@ The preview and the exported video share that path. If you select a subject half
 
 ## Current Features
 
+### Built-in Sample Video
+
+Tap **Try sample video** to play a nine-second drive through the mountains without opening Photos. In **Compare**, watch the car leave the fixed center crop on the left while **Auto Reframe** keeps it in view on the right. Switch to **Original** to see the tracking box or **9:16** to see the result on its own.
+
+The sample bundles a landscape video and the car’s bounds for each frame. Panlane computes the crop during playback using the same camera motion as for personal videos. **Choose video** uses Vision to track your selection and lets you export the result.
+
 ### Video Import
 
 - Choose a video from Photos. Panlane checks its metadata and accounts for its orientation.
@@ -120,7 +126,8 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 | ObjectTracking | Frame decoding, Vision tracking and detection of tracking loss |
 | Reframing | Crop geometry, camera motion and vertical preview |
 | VideoExport | Video composition, MP4 rendering and saving to Photos |
-| Resources | Asset catalogs and localization |
+| SampleVideo | Bundled playback, frame bounds and the comparison demo |
+| Resources | Asset catalogs, localization and sample media |
 
 ### Engineering Decisions
 
@@ -483,8 +490,8 @@ Panlane is in active development. The checklists below track product features, e
 - [x] Smooth automatic reframing
 - [x] Switch between Original and 9:16 views
 - [x] Vertical video export (9:16)
-- [ ] Side-by-side comparison of automatic and fixed center crops
-- [ ] Built-in sample video
+- [x] Side-by-side comparison of automatic and fixed center crops (sample only)
+- [x] Built-in sample video
 
 </details>
 
