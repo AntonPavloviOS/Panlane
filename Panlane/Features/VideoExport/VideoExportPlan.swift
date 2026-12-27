@@ -11,8 +11,8 @@ import CoreMedia
 /// All times are on the source asset's clock, including on tracks with a delayed start.
 nonisolated struct VideoExportPlan: Sendable {
 
-    static let renderSize = CGSize(width: 1080, height: 1920)
-
+    let renderSize: CGSize
+    let canPassThrough: Bool
     let timeRange: CMTimeRange
     let frameDuration: CMTime
 
@@ -23,14 +23,14 @@ nonisolated struct VideoExportPlan: Sendable {
     init?(
         video: ImportedVideo,
         preview: ReframingPreview,
-        trackRange: CMTimeRange
+        trackRange: CMTimeRange,
+        quality: VideoExportQuality = .automatic
     ) {
         let bounds = CGRect(origin: .zero, size: video.naturalSize)
             .applying(video.preferredTransform)
             .standardized
 
-        guard bounds.width.isFinite, bounds.width > 0,
-              bounds.height.isFinite, bounds.height > 0,
+        guard let size = quality.renderSize(for: bounds.size),
               bounds.minX.isFinite, bounds.minY.isFinite,
               VideoOrientationMapper.orientation(for: video.preferredTransform) != nil,
               video.duration.isNumeric, video.duration > .zero,
@@ -45,6 +45,11 @@ nonisolated struct VideoExportPlan: Sendable {
             return nil
         }
 
+        renderSize = size
+        // A full-frame 9:16 source leaves no room for camera motion. Never pass through
+        // a delayed track or an audio tail, even if the pixel dimensions match.
+        canPassThrough = size == bounds.size && trackRange.start == .zero &&
+            trackRange.end == video.duration
         timeRange = CMTimeRange(start: start, end: end)
         let rate = Double(video.nominalFrameRate)
         let fallbackRate = rate.isFinite && (1...240).contains(rate) ? rate : 30
@@ -58,7 +63,7 @@ nonisolated struct VideoExportPlan: Sendable {
 
     /// Map encoded pixels into the same viewport used by the vertical player.
     func transform(at time: CMTime) -> CGAffineTransform {
-        let frame = preview.playerFrame(at: time, in: Self.renderSize)
+        let frame = preview.playerFrame(at: time, in: renderSize)
         let scale = CGAffineTransform(
             scaleX: frame.width / displaySize.width,
             y: frame.height / displaySize.height
@@ -73,6 +78,13 @@ nonisolated struct VideoExportPlan: Sendable {
         _ append: (CMTimeRange, CGAffineTransform, CGAffineTransform) -> Void
     ) throws {
         try Task.checkCancellation()
+        // A native 9:16 frame has no room to pan, even when resized.
+        if displaySize.width * 16 == displaySize.height * 9 {
+            let still = transform(at: timeRange.start)
+            append(timeRange, still, still)
+            return
+        }
+
         let step = CMTime(value: 1, timescale: 60)
         let last = preview.motionRange.end
         var sample = preview.motionRange.start

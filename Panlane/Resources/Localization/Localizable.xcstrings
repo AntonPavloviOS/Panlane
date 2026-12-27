@@ -481,6 +481,18 @@
         }
       }
     },
+    "videoExportAutomatic" : {
+      "comment" : "Selects a resolution based on the available image detail.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        }
+      }
+    },
     "videoExportDenied" : {
       "comment" : "Guidance after a person denies add-only access to Photos.",
       "extractionState" : "manual",
@@ -505,14 +517,14 @@
         }
       }
     },
-    "videoExportFormat" : {
-      "comment" : "File format and pixel dimensions of a vertical export.",
+    "videoExportQuality" : {
+      "comment" : "Label for the export resolution menu.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MP4 · 1080 × 1920"
+            "value" : "Quality"
           }
         }
       }
@@ -577,6 +589,18 @@
         }
       }
     },
+    "videoExportSizeUnavailable" : {
+      "comment" : "The crop is too small for an automatic size.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a resolution to export this video."
+          }
+        }
+      }
+    },
     "videoExportTitle" : {
       "comment" : "Export toolbar button and sheet title.",
       "extractionState" : "manual",
@@ -585,6 +609,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export 9:16 video"
+          }
+        }
+      }
+    },
+    "videoExportUpscaling" : {
+      "comment" : "Shown when the requested output is larger than the crop.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This resolution enlarges the crop without adding detail. It may take longer to export."
           }
         }
       }

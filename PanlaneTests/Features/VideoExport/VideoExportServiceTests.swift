@@ -5,6 +5,7 @@
 //  Created by Anton on 12/26/26.
 //
 
+import AudioToolbox
 import AVFoundation
 import CoreGraphics
 import Foundation
@@ -12,22 +13,23 @@ import Testing
 
 @testable import Panlane
 
-@Suite("Vertical MP4 export", .timeLimit(.minutes(2)))
+@Suite("Vertical MP4 export", .serialized, .timeLimit(.minutes(2)))
 struct VideoExportServiceTests {
 
     @Test(
         "Renders the moving marker with or without a longer audio track",
-        .serialized,
-        arguments: ["TrackingMarker", "ExportAudioTail"]
+        arguments: ["TrackingMarker", "ExportAudioTail"], [VideoExportQuality.hd720, .fullHD]
     )
-    func exportMarker(name: String) async throws {
+    func exportMarker(name: String, quality: VideoExportQuality) async throws {
         let video = try await VideoImportService().importSample(
             named: name,
             withExtension: "mp4",
             in: Bundle(for: ExportBundleToken.self)
         )
         let preview = try ExportFixture.preview(for: video)
-        let file = try await VideoExportService().export(video: video, preview: preview)
+        let file = try await VideoExportService().export(
+            video: video, preview: preview, quality: quality
+        )
         defer { withExtendedLifetime(file) {} }
 
         #expect(file.url != video.url)
@@ -41,19 +43,80 @@ struct VideoExportServiceTests {
             .naturalSize, .preferredTransform, .nominalFrameRate
         )
         let displayed = CGRect(origin: .zero, size: size).applying(transform).standardized
-        #expect(displayed.size == CGSize(width: 1080, height: 1920))
+        let expected = try #require(quality.renderSize(for: video.displaySize))
+        #expect(displayed.size == expected)
         #expect(abs(duration.seconds - 2) < 0.05)
         #expect(abs(rate - 25) < 0.1)
 
         let audio = try await asset.loadTracks(withMediaType: .audio)
         if name == "ExportAudioTail" {
             let sound = try #require(audio.first)
-            let range = try await sound.load(.timeRange)
+            let (range, formats) = try await sound.load(.timeRange, .formatDescriptions)
+            let format = try #require(formats.first)
+            #expect(CMFormatDescriptionGetMediaSubType(format) == kAudioFormatMPEG4AAC)
+            #expect(abs(range.start.seconds) < 0.05)
             #expect(abs(range.duration.seconds - 2) < 0.05)
         } else {
             #expect(audio.isEmpty)
         }
 
+        try await Self.checkMarker(in: file.url)
+    }
+
+    @Test(
+        "A rotated 4K60 video keeps its timing at native and reduced resolutions",
+        arguments: [VideoExportQuality.automatic, .hd720, .fullHD]
+    )
+    func portrait4K(quality: VideoExportQuality) async throws {
+        let video = try await VideoImportService().importSample(
+            named: "ExportPortrait4K",
+            withExtension: "mp4",
+            in: Bundle(for: ExportBundleToken.self)
+        )
+        let preview = try ExportFixture.preview(for: video)
+        let file = try await VideoExportService().export(
+            video: video, preview: preview, quality: quality
+        )
+        defer { withExtendedLifetime(file) {} }
+        let asset = AVURLAsset(url: file.url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try #require(tracks.first)
+        let (size, transform, rate) = try await track.load(
+            .naturalSize, .preferredTransform, .nominalFrameRate
+        )
+        let displayed = CGRect(origin: .zero, size: size).applying(transform).standardized
+        let portrait = CGSize(width: 2160, height: 3840)
+        let expected = try #require(quality.renderSize(for: portrait))
+        #expect(displayed.size == expected)
+        #expect(abs(rate - 60) < 0.1)
+        let duration = try await asset.load(.duration)
+        #expect(abs(duration.seconds - 2) < 0.02)
+
+        // Auto can reuse the original H.264 stream. Downscaling requires a new encode.
+        if quality != .automatic {
+            let expectedCodec = await Self.preferredCodec(for: video.url)
+            let formats = try await track.load(.formatDescriptions)
+            let format = try #require(formats.first)
+            let codec = CMFormatDescriptionGetMediaSubType(format)
+            #expect(codec == expectedCodec)
+        }
+    }
+
+    @Test("Auto preserves the moving crop without enlarging a small source")
+    func smallSource() async throws {
+        let video = try await VideoImportService().importSample(
+            named: "TrackingMarker",
+            withExtension: "mp4",
+            in: Bundle(for: ExportBundleToken.self)
+        )
+        let preview = try ExportFixture.preview(for: video)
+        let file = try await VideoExportService().export(video: video, preview: preview)
+        defer { withExtendedLifetime(file) {} }
+        let asset = AVURLAsset(url: file.url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try #require(tracks.first)
+        let size = try await track.load(.naturalSize)
+        #expect(size == CGSize(width: 198, height: 352))
         try await Self.checkMarker(in: file.url)
     }
 
@@ -86,6 +149,19 @@ struct VideoExportServiceTests {
         let output = ExportedVideo()
         try Data([2]).write(to: output.url)
         return output.url
+    }
+
+    @concurrent
+    private static func preferredCodec(for url: URL) async -> CMVideoCodecType {
+        let asset = AVURLAsset(url: url)
+        let preset = AVAssetExportPresetHEVCHighestQuality
+        guard await AVAssetExportSession.compatibility(
+            ofExportPreset: preset, with: asset, outputFileType: .mp4
+        ), let session = AVAssetExportSession(asset: asset, presetName: preset),
+           session.supportedFileTypes.contains(.mp4) else {
+            return kCMVideoCodecType_H264
+        }
+        return kCMVideoCodecType_HEVC
     }
 
     // A fixed center crop misses the marker near both ends of the clip.

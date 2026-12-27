@@ -41,7 +41,7 @@ struct VideoExportPlanTests {
         let video = ExportFixture.video(
             transform: CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: 360, ty: 0)
         )
-        let plan = try makePlan(video)
+        let plan = try makePlan(video, quality: .fullHD)
         let transform = plan.transform(at: .zero)
         #expect(CGPoint.zero.applying(transform) == CGPoint(x: 1080, y: 0))
         #expect(CGPoint(x: 640, y: 360).applying(transform) == CGPoint(x: 0, y: 1920))
@@ -115,25 +115,32 @@ struct VideoExportPlanTests {
 
     // MARK: - Helpers
 
-    private func makePlan(_ video: ImportedVideo) throws -> VideoExportPlan {
+    private func makePlan(
+        _ video: ImportedVideo,
+        quality: VideoExportQuality = .automatic
+    ) throws -> VideoExportPlan {
         let preview = try ExportFixture.preview(for: video)
         return try #require(
-            VideoExportPlan(video: video, preview: preview, trackRange: trackRange)
+            VideoExportPlan(
+                video: video, preview: preview, trackRange: trackRange, quality: quality
+            )
         )
     }
 
     private func checkFrame(of video: ImportedVideo) throws {
         let preview = try ExportFixture.preview(for: video)
-        let plan = try makePlan(video)
         let source = CGRect(origin: .zero, size: video.naturalSize)
-        for frame in [0, 1, 13, 25, 40, 49] {
-            let time = ExportFixture.time(frame)
-            let expected = preview.playerFrame(at: time, in: VideoExportPlan.renderSize)
-            let actual = source.applying(plan.transform(at: time)).standardized
-            #expect(abs(expected.minX - actual.minX) < 0.000001)
-            #expect(abs(expected.minY - actual.minY) < 0.000001)
-            #expect(abs(expected.width - actual.width) < 0.000001)
-            #expect(abs(expected.height - actual.height) < 0.000001)
+        for quality in VideoExportQuality.allCases {
+            let plan = try makePlan(video, quality: quality)
+            for frame in [0, 1, 13, 25, 40, 49] {
+                let time = ExportFixture.time(frame)
+                let expected = preview.playerFrame(at: time, in: plan.renderSize)
+                let actual = source.applying(plan.transform(at: time)).standardized
+                #expect(abs(expected.minX - actual.minX) < 0.000001)
+                #expect(abs(expected.minY - actual.minY) < 0.000001)
+                #expect(abs(expected.width - actual.width) < 0.000001)
+                #expect(abs(expected.height - actual.height) < 0.000001)
+            }
         }
     }
 }
