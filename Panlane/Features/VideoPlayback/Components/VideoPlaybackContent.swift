@@ -11,18 +11,18 @@ import SwiftUI
 struct VideoPlaybackContent<Overlay: View>: View {
 
     let model: VideoPlaybackViewModel
-    let reframing: ReframingPreview?
+    let layout: ReframingLayout
     let makeOverlay: (VideoCoordinateMapper) -> Overlay
 
     @State private var videoRect: CGRect = .zero
 
     init(
         model: VideoPlaybackViewModel,
-        reframing: ReframingPreview? = nil,
+        layout: ReframingLayout = ReframingLayout(),
         @ViewBuilder makeOverlay: @escaping (VideoCoordinateMapper) -> Overlay
     ) {
         self.model = model
-        self.reframing = reframing
+        self.layout = layout
         self.makeOverlay = makeOverlay
     }
 
@@ -31,9 +31,9 @@ struct VideoPlaybackContent<Overlay: View>: View {
             VideoPlayerView(player: model.player) { rect in
                 videoRect = rect
             }
-            .modifier(PlaybackViewport(model: model, preview: reframing))
+            .modifier(PlaybackViewport(model: model, layout: layout))
             .overlay {
-                if reframing == nil,
+                if layout.mode == .original,
                    let mapper = VideoCoordinateMapper(videoRect: videoRect) {
                     makeOverlay(mapper)
                 }
@@ -60,26 +60,22 @@ struct VideoPlaybackContent<Overlay: View>: View {
 private struct PlaybackViewport: ViewModifier {
 
     let model: VideoPlaybackViewModel
-    let preview: ReframingPreview?
+    let layout: ReframingLayout
 
     func body(content: Content) -> some View {
-        let aspect = preview == nil ? model.video.displaySize : ReframingPreview.aspectSize
         let playing = model.state == .playing
         let stillTime: CMTime? = playing ? nil : model.player.currentTime()
+        let paused = layout.preview == nil || !playing
 
-        // Keep a single player layer mounted when changing the preview mode.
         GeometryReader { viewport in
-            TimelineView(.animation(paused: preview == nil || !playing)) { _ in
+            TimelineView(.animation(paused: paused)) { _ in
                 let time = stillTime ?? model.player.currentTime()
-                let frame = preview?.playerFrame(at: time, in: viewport.size)
-                    ?? CGRect(origin: .zero, size: viewport.size)
+                let frames = layout.frames(at: time, in: viewport.size, spacing: Spacing.small)
 
-                content
-                    .frame(width: frame.width, height: frame.height)
-                    .position(x: frame.midX, y: frame.midY)
+                panes(content, frames: frames)
                     .frame(width: viewport.size.width, height: viewport.size.height)
                     .overlay {
-                        if preview?.isPastVideo(at: time) == true {
+                        if layout.preview?.isPastVideo(at: time) == true {
                             Text(.reframingPreviewVideoEnded)
                                 .multilineTextAlignment(.center)
                                 .padding()
@@ -90,7 +86,56 @@ private struct PlaybackViewport: ViewModifier {
             }
         }
         .clipped()
-        .aspectRatio(aspect, contentMode: .fit)
+        .aspectRatio(layout.aspectSize(for: model.video.displaySize), contentMode: .fit)
+    }
+
+    private func panes(_ content: Content, frames: ReframingLayout.Frames) -> some View {
+        HStack(spacing: Spacing.small) {
+            if let center = frames.center {
+                // Both layers use the same player, audio and transport controls.
+                VideoPlayerView(player: model.player) { _ in }
+                    .modifier(CropPane(frame: center, size: frames.pane))
+                    .overlay(alignment: .top) {
+                        caption(Text(.reframingPreviewCenter))
+                    }
+            }
+
+            content
+                .modifier(CropPane(frame: frames.player, size: frames.pane))
+                .overlay(alignment: .top) {
+                    if frames.center != nil {
+                        caption(Text(.reframingPreviewAuto))
+                    }
+                }
+        }
+    }
+
+    private func caption(_ text: Text) -> some View {
+        text
+            .font(.caption.weight(.semibold))
+            .lineLimit(2)
+            .minimumScaleFactor(0.75)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color(.textPrimary))
+            .padding(.horizontal, Spacing.small)
+            .padding(.vertical, 4)
+            .background(Color(.appBackground).opacity(0.9), in: Capsule())
+            .padding(Spacing.small)
+            .allowsHitTesting(false)
+    }
+}
+
+private struct CropPane: ViewModifier {
+
+    let frame: CGRect
+    let size: CGSize
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: frame.width, height: frame.height)
+            .position(x: frame.midX, y: frame.midY)
+            .frame(width: size.width, height: size.height)
+            .clipped()
     }
 }
 
