@@ -14,9 +14,21 @@ struct ReframingPreviewContent<Overlay: View>: View {
     @ViewBuilder let makeOverlay: (VideoCoordinateMapper) -> Overlay
 
     @State private var preview: ReframingPreview?
-    @State private var isVertical = false
+    @State private var selectedMode: ReframingLayout.Mode?
     @State private var preparationFailed = false
     @State private var isExportPresented = false
+
+    private var context: ReframingLayout.Context {
+        .init(source: model.video.source)
+    }
+
+    private var layout: ReframingLayout {
+        context.layout(for: selectedMode, preview: preview)
+    }
+
+    private var modeSelection: Binding<ReframingLayout.Mode> {
+        Binding(get: { layout.mode }, set: { selectedMode = $0 })
+    }
 
     var body: some View {
         VStack(spacing: Spacing.small) {
@@ -25,12 +37,12 @@ struct ReframingPreviewContent<Overlay: View>: View {
 
             VideoPlaybackContent(
                 model: model,
-                reframing: isVertical ? preview : nil,
+                layout: layout,
                 makeOverlay: makeOverlay
             )
         }
         .toolbar {
-            if isVertical, preview != nil {
+            if context.canExport(layout) {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(.videoExportTitle, systemImage: "square.and.arrow.down") {
                         model.pause()
@@ -41,7 +53,7 @@ struct ReframingPreviewContent<Overlay: View>: View {
             }
         }
         .sheet(isPresented: $isExportPresented) {
-            if let preview {
+            if context.canExport(layout), let preview {
                 VideoExportSheet(video: model.video, preview: preview)
             }
         }
@@ -61,9 +73,12 @@ struct ReframingPreviewContent<Overlay: View>: View {
                 .buttonStyle(.bordered)
             }
         } else {
-            Picker(selection: $isVertical) {
-                Text(.reframingPreviewOriginal).tag(false)
-                Text(.reframingPreviewVertical).tag(true)
+            Picker(selection: modeSelection) {
+                Text(.reframingPreviewOriginal).tag(ReframingLayout.Mode.original)
+                Text(.reframingPreviewVertical).tag(ReframingLayout.Mode.vertical)
+                if context.allowsComparison {
+                    Text(.reframingPreviewCompare).tag(ReframingLayout.Mode.compare)
+                }
             } label: {
                 Text(.reframingPreviewMode)
             }
@@ -76,7 +91,7 @@ struct ReframingPreviewContent<Overlay: View>: View {
     }
 
     private func preparePreview() async {
-        isVertical = false
+        selectedMode = nil
         preview = nil
 
         do {

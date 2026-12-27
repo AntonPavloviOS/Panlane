@@ -193,8 +193,44 @@
         }
       }
     },
+    "reframingPreviewAuto" : {
+      "comment" : "Label for the automatically reframed 9:16 video in Compare mode.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto Reframe"
+          }
+        }
+      }
+    },
+    "reframingPreviewCenter" : {
+      "comment" : "Label for the fixed 9:16 center crop in Compare mode.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Center Crop"
+          }
+        }
+      }
+    },
+    "reframingPreviewCompare" : {
+      "comment" : "Preview mode that shows the fixed and automatic crops together.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare"
+          }
+        }
+      }
+    },
     "reframingPreviewMode" : {
-      "comment" : "Picker for switching between the tracked source and the vertical preview.",
+      "comment" : "Picker for the original video, the 9:16 preview and the crop comparison.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
