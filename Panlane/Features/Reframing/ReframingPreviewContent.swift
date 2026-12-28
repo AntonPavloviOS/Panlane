@@ -10,6 +10,11 @@ import SwiftUI
 
 struct ReframingPreviewContent: View {
 
+    private nonisolated struct PreviewRequest: Equatable, Sendable {
+        let tracking: TrackingTimeline
+        let aspectRatio: ReframingAspectRatio
+    }
+
     let model: VideoPlaybackViewModel
     let tracking: TrackingTimeline
 
@@ -17,6 +22,8 @@ struct ReframingPreviewContent: View {
 
     @State private var didStartSample = false
     @State private var preview: ReframingPreview?
+    @State private var preparedTracking: TrackingTimeline?
+    @State private var aspectRatio: ReframingAspectRatio = .nineBySixteen
     @State private var selectedMode: ReframingLayout.Mode?
     @State private var preparationFailed = false
     @State private var isExportPresented = false
@@ -50,18 +57,19 @@ struct ReframingPreviewContent: View {
             model.togglePlayback()
         }
         .toolbar {
-            if context.canExport(layout) {
+            if context.canExport(layout), let preview {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(.videoExportTitle, systemImage: "square.and.arrow.down") {
+                    Button(preview.aspectRatio.exportTitle, systemImage: "square.and.arrow.down") {
                         model.pause()
                         isExportPresented = true
                     }
                     .labelStyle(.iconOnly)
+                    .disabled(preview.aspectRatio != aspectRatio || preparationFailed)
                 }
             }
         }
         .sheet(isPresented: $isExportPresented) {
-            if context.canExport(layout), let preview {
+            if context.canExport(layout), let preview, preview.aspectRatio == aspectRatio {
                 VideoExportSheet(video: model.video, preview: preview)
             }
         }
@@ -111,36 +119,40 @@ struct ReframingPreviewContent: View {
                 .buttonStyle(.bordered)
             }
         } else {
-            Picker(selection: modeSelection) {
-                Text(.reframingPreviewOriginal).tag(ReframingLayout.Mode.original)
-                Text(.reframingPreviewVertical).tag(ReframingLayout.Mode.vertical)
-                if context.allowsComparison {
-                    Text(.reframingPreviewCompare).tag(ReframingLayout.Mode.compare)
-                }
-            } label: {
-                Text(.reframingPreviewMode)
-            }
-            .pickerStyle(.segmented)
+            let request = PreviewRequest(tracking: tracking, aspectRatio: aspectRatio)
+            ReframingModeControl(
+                mode: modeSelection,
+                aspectRatio: $aspectRatio,
+                allowsComparison: context.allowsComparison
+            )
             .disabled(preview == nil)
-            .task(id: tracking) {
-                await preparePreview()
+            .task(id: request) {
+                await preparePreview(request)
             }
         }
     }
 
-    private func preparePreview() async {
-        selectedMode = nil
-        preview = nil
+    private func preparePreview(_ request: PreviewRequest) async {
+        guard !Task.isCancelled else { return }
+        if preparedTracking != request.tracking {
+            selectedMode = nil
+            preview = nil
+        }
+        guard preview?.aspectRatio != request.aspectRatio else { return }
 
+        // Keep the current player and framing visible until the replacement is ready.
         do {
             let prepared = try await ReframingPreview.prepare(
-                tracking: tracking,
-                video: model.video
+                tracking: request.tracking,
+                video: model.video,
+                aspectRatio: request.aspectRatio,
+                knownVideoTrackEnd: preview?.videoTrackEnd
             )
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, aspectRatio == request.aspectRatio else { return }
+            preparedTracking = request.tracking
             preview = prepared
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, aspectRatio == request.aspectRatio else { return }
             preparationFailed = true
         }
     }

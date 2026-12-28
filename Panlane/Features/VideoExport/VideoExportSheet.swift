@@ -9,6 +9,16 @@ import Foundation
 import SwiftUI
 import UIKit
 
+extension ReframingAspectRatio {
+    var exportTitle: LocalizedStringResource {
+        switch self {
+        case .nineBySixteen: .videoExportTitle
+        case .fourByFive: .videoExportFourByFiveTitle
+        case .square: .videoExportSquareTitle
+        }
+    }
+}
+
 struct VideoExportSheet: View {
 
     let video: ImportedVideo
@@ -57,7 +67,10 @@ struct VideoExportSheet: View {
     private var status: some View {
         switch model.state {
         case .ready:
-            heading(.videoExportTitle, icon: "rectangle.portrait")
+            heading(
+                preview.aspectRatio.exportTitle,
+                icon: preview.aspectRatio == .square ? "square" : "rectangle.portrait"
+            )
             qualityOptions
             if preview.isPastVideo(at: video.duration) {
                 Text(.videoExportAudioEnd)
@@ -72,7 +85,7 @@ struct VideoExportSheet: View {
             progress(.videoExportSaving)
         case .saved(let quality, let bytes):
             heading(.videoExportSaved, icon: "checkmark.circle")
-            if let size = quality.renderSize(for: video.displaySize) {
+            if let size = quality.renderSize(for: video.displaySize, aspectRatio: preview.aspectRatio) {
                 formatLabel(size, bytes: bytes)
             }
         case .denied:
@@ -86,7 +99,7 @@ struct VideoExportSheet: View {
     // MARK: - Quality
 
     private var renderSize: CGSize? {
-        model.quality.renderSize(for: video.displaySize)
+        model.quality.renderSize(for: video.displaySize, aspectRatio: preview.aspectRatio)
     }
 
     private var qualityOptions: some View {
@@ -94,9 +107,9 @@ struct VideoExportSheet: View {
             LabeledContent {
                 Picker(selection: $model.quality) {
                     Text(.videoExportAutomatic).tag(VideoExportQuality.automatic)
-                    Text(verbatim: "720p").tag(VideoExportQuality.hd720)
-                    Text(verbatim: "1080p").tag(VideoExportQuality.fullHD)
-                    Text(verbatim: "4K").tag(VideoExportQuality.ultraHD)
+                    qualityLabel(.hd720, portraitLabel: "720p").tag(VideoExportQuality.hd720)
+                    qualityLabel(.fullHD, portraitLabel: "1080p").tag(VideoExportQuality.fullHD)
+                    qualityLabel(.ultraHD, portraitLabel: "4K").tag(VideoExportQuality.ultraHD)
                 } label: {
                     Text(.videoExportQuality)
                 }
@@ -108,7 +121,7 @@ struct VideoExportSheet: View {
 
             if let size = renderSize {
                 formatLabel(size)
-                if model.quality.requiresUpscaling(for: video.displaySize) {
+                if model.quality.requiresUpscaling(for: video.displaySize, aspectRatio: preview.aspectRatio) {
                     Text(.videoExportUpscaling)
                         .font(.footnote)
                         .foregroundStyle(Color(.textSecondary))
@@ -118,6 +131,14 @@ struct VideoExportSheet: View {
                     .font(.footnote)
             }
         }
+    }
+
+    private func qualityLabel(_ quality: VideoExportQuality, portraitLabel: String) -> Text {
+        guard preview.aspectRatio != .nineBySixteen,
+              let size = quality.renderSize(for: video.displaySize, aspectRatio: preview.aspectRatio) else {
+            return Text(verbatim: portraitLabel)
+        }
+        return Text(verbatim: "\(Int(size.width)) × \(Int(size.height))")
     }
 
     private func formatLabel(_ size: CGSize, bytes: Int64? = nil) -> some View {

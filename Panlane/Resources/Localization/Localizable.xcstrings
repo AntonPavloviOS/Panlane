@@ -229,8 +229,20 @@
         }
       }
     },
+    "reframingPreviewFormat" : {
+      "comment" : "Menu for choosing the shape of the output frame.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspect ratio"
+          }
+        }
+      }
+    },
     "reframingPreviewMode" : {
-      "comment" : "Picker for the original video, the 9:16 preview and the crop comparison.",
+      "comment" : "Controls for switching between original, reframed and comparison previews.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -254,25 +266,13 @@
       }
     },
     "reframingPreviewUnavailable" : {
-      "comment" : "Message shown when the vertical preview cannot be prepared.",
+      "comment" : "Message shown when a reframed preview cannot be prepared.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unable to prepare the 9:16 preview."
-          }
-        }
-      }
-    },
-    "reframingPreviewVertical" : {
-      "comment" : "Preview of the video reframed to a vertical aspect ratio.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "9:16"
+            "value" : "Unable to prepare the preview."
           }
         }
       }
@@ -541,6 +541,18 @@
         }
       }
     },
+    "videoExportFourByFiveTitle" : {
+      "comment" : "Export toolbar button and sheet title for a 4:5 crop.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export 4:5 video"
+          }
+        }
+      }
+    },
     "videoExportQuality" : {
       "comment" : "Label for the export resolution menu.",
       "extractionState" : "manual",
@@ -566,7 +578,7 @@
       }
     },
     "videoExportSave" : {
-      "comment" : "Button that starts exporting a vertical video.",
+      "comment" : "Button that starts exporting a reframed video.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -621,6 +633,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose a resolution to export this video."
+          }
+        }
+      }
+    },
+    "videoExportSquareTitle" : {
+      "comment" : "Export toolbar button and sheet title for a square crop.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export 1:1 video"
           }
         }
       }

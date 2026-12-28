@@ -19,28 +19,28 @@ struct ReframingLayoutTests {
     private let bounds = CGSize(width: 368, height: 340)
     private let pane = CGSize(width: 180, height: 320)
 
-    @Test("Library videos open in 9:16 and only the vertical result can be exported")
+    @Test("Library videos open in 9:16 and only the reframed result can be exported")
     func libraryPreview() throws {
         let context = ReframingLayout.Context.library
         let preview = try makePreview()
         let initial = context.layout(for: nil, preview: preview)
         let original = context.layout(for: .original, preview: preview)
-        let vertical = context.layout(for: .vertical, preview: preview)
+        let reframed = context.layout(for: .reframed, preview: preview)
 
         #expect(!context.allowsComparison)
-        #expect(initial.mode == .vertical)
+        #expect(initial.mode == .reframed)
         #expect(context.canExport(initial))
         #expect(original.mode == .original)
         #expect(!context.canExport(original))
-        #expect(vertical.mode == .vertical)
-        #expect(context.canExport(vertical))
+        #expect(reframed.mode == .reframed)
+        #expect(context.canExport(reframed))
     }
 
     @Test("A previous demo selection cannot enable comparison for a library video")
     func staleComparison() throws {
         let context = ReframingLayout.Context.library
         let layout = context.layout(for: .compare, preview: try makePreview())
-        #expect(layout.mode == .vertical)
+        #expect(layout.mode == .reframed)
         #expect(layout.frames(at: .zero, in: bounds, spacing: 8).center == nil)
     }
 
@@ -53,7 +53,7 @@ struct ReframingLayoutTests {
         #expect(context.allowsComparison)
         #expect(initial.mode == .compare)
         #expect(initial.frames(at: .zero, in: bounds, spacing: 8).center != nil)
-        for mode in [ReframingLayout.Mode.original, .vertical, .compare] {
+        for mode in [ReframingLayout.Mode.original, .reframed, .compare] {
             let layout = context.layout(for: mode, preview: preview)
             #expect(layout.mode == mode)
             #expect(!context.canExport(layout))
@@ -76,7 +76,7 @@ struct ReframingLayoutTests {
             ReframingLayout(),
             ReframingLayout(mode: .original, preview: preview),
             ReframingLayout(mode: .compare),
-            ReframingLayout(mode: .vertical)
+            ReframingLayout(mode: .reframed)
         ]
         for layout in layouts {
             let frames = layout.frames(at: .zero, in: source, spacing: 8)
@@ -92,10 +92,10 @@ struct ReframingLayoutTests {
     @Test("The automatic pane matches the single 9:16 preview when seeking or replaying")
     func compare() throws {
         let preview = try makePreview()
-        let vertical = ReframingLayout(mode: .vertical, preview: preview)
+        let reframed = ReframingLayout(mode: .reframed, preview: preview)
         let pair = ReframingLayout(mode: .compare, preview: preview)
 
-        #expect(vertical.aspectSize(for: source) == CGSize(width: 9, height: 16))
+        #expect(reframed.aspectSize(for: source) == CGSize(width: 9, height: 16))
         #expect(pair.aspectSize(for: source) == CGSize(width: 18, height: 16))
         let start = pair.frames(at: .zero, in: bounds, spacing: 8)
         let center = try #require(start.center)
@@ -105,7 +105,7 @@ struct ReframingLayoutTests {
 
         for tick in [0, 250, 700, 1000, 1999, 700, 0] {
             let moment = time(tick)
-            let single = vertical.frames(at: moment, in: pane, spacing: 8)
+            let single = reframed.frames(at: moment, in: pane, spacing: 8)
             let both = pair.frames(at: moment, in: bounds, spacing: 8)
             #expect(single.center == nil)
             #expect(both.pane == pane)

@@ -21,12 +21,24 @@ struct VideoExportServiceTests {
         arguments: ["TrackingMarker", "ExportAudioTail"], [VideoExportQuality.hd720, .fullHD]
     )
     func exportMarker(name: String, quality: VideoExportQuality) async throws {
+        try await checkExport(name: name, quality: quality, ratio: .nineBySixteen)
+    }
+
+    @Test(
+        "The 720 px preset follows the marker and trims trailing audio for both wider crops",
+        arguments: [ReframingAspectRatio.fourByFive, .square]
+    )
+    func widerCrops(ratio: ReframingAspectRatio) async throws {
+        try await checkExport(name: "ExportAudioTail", quality: .hd720, ratio: ratio)
+    }
+
+    private func checkExport(name: String, quality: VideoExportQuality, ratio: ReframingAspectRatio) async throws {
         let video = try await VideoImportService().importSample(
             named: name,
             withExtension: "mp4",
             in: Bundle(for: ExportBundleToken.self)
         )
-        let preview = try ExportFixture.preview(for: video)
+        let preview = try ExportFixture.preview(for: video, aspectRatio: ratio)
         let file = try await VideoExportService().export(
             video: video, preview: preview, quality: quality
         )
@@ -43,7 +55,7 @@ struct VideoExportServiceTests {
             .naturalSize, .preferredTransform, .nominalFrameRate
         )
         let displayed = CGRect(origin: .zero, size: size).applying(transform).standardized
-        let expected = try #require(quality.renderSize(for: video.displaySize))
+        let expected = try #require(quality.renderSize(for: video.displaySize, aspectRatio: ratio))
         #expect(displayed.size == expected)
         #expect(abs(duration.seconds - 2) < 0.05)
         #expect(abs(rate - 25) < 0.1)
@@ -60,7 +72,7 @@ struct VideoExportServiceTests {
             #expect(audio.isEmpty)
         }
 
-        try await Self.checkMarker(in: file.url)
+        try await Self.checkMarker(in: file.url, ratio: ratio)
     }
 
     @Test(
@@ -102,22 +114,30 @@ struct VideoExportServiceTests {
         }
     }
 
-    @Test("Auto preserves the moving crop without enlarging a small source")
-    func smallSource() async throws {
+    @Test(
+        "Auto preserves the moving crop without enlarging a small source",
+        arguments: ReframingAspectRatio.allCases
+    )
+    func smallSource(ratio: ReframingAspectRatio) async throws {
         let video = try await VideoImportService().importSample(
             named: "TrackingMarker",
             withExtension: "mp4",
             in: Bundle(for: ExportBundleToken.self)
         )
-        let preview = try ExportFixture.preview(for: video)
+        let preview = try ExportFixture.preview(for: video, aspectRatio: ratio)
         let file = try await VideoExportService().export(video: video, preview: preview)
         defer { withExtendedLifetime(file) {} }
         let asset = AVURLAsset(url: file.url)
         let tracks = try await asset.loadTracks(withMediaType: .video)
         let track = try #require(tracks.first)
         let size = try await track.load(.naturalSize)
-        #expect(size == CGSize(width: 198, height: 352))
-        try await Self.checkMarker(in: file.url)
+        let expected = switch ratio {
+        case .nineBySixteen: CGSize(width: 198, height: 352)
+        case .fourByFive: CGSize(width: 288, height: 360)
+        case .square: CGSize(width: 360, height: 360)
+        }
+        #expect(size == expected)
+        try await Self.checkMarker(in: file.url, ratio: ratio)
     }
 
     @Test("A recovered MP4 follows the marker across a gap and excludes the audio tail")
@@ -190,7 +210,7 @@ struct VideoExportServiceTests {
 
     // A fixed center crop misses the marker near both ends of the clip.
     @concurrent
-    private static func checkMarker(in url: URL) async throws {
+    private static func checkMarker(in url: URL, ratio: ReframingAspectRatio = .nineBySixteen) async throws {
         let asset = AVURLAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
@@ -198,7 +218,9 @@ struct VideoExportServiceTests {
         generator.requestedTimeToleranceBefore = CMTime(value: 1, timescale: 50)
         generator.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 50)
 
-        for frame in [2, 25, 47] {
+        // Wider crops reach the source boundary sooner. Sample inside the panning interval.
+        let frames = ratio == .nineBySixteen ? [2, 25, 47] : [8, 25, 42]
+        for frame in frames {
             let (image, _) = try await generator.image(at: ExportFixture.time(frame))
             let center = try markerCenter(in: image)
             #expect(abs(center - 0.5) < 0.15)

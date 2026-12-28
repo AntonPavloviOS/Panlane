@@ -46,6 +46,23 @@ struct HDVideoEncoderTests {
         }
     }
 
+    @Test("The manual 720 preset keeps its bitrate per pixel across output formats")
+    func aspectRatios() throws {
+        guard #available(iOS 26.0, *) else { return }
+        for ratio in ReframingAspectRatio.allCases {
+            let size = ratio.dimensions(forWidth: 720)
+            let settings = try #require(
+                HDVideoEncoder.videoSettings(
+                    size: size, frameDuration: CMTime(value: 1, timescale: 60), isHDR: false, audioTrackCount: 0
+                )
+            )
+            let options = try #require(settings[AVVideoCompressionPropertiesKey] as? [String: Int])
+            #expect(settings[AVVideoHeightKey] as? Int == Int(size.height))
+            #expect(options[AVVideoAverageBitRateKey] == 5_000_000 * Int(size.height) / 1280)
+        }
+        #expect(!eligible(size: CGSize(width: 720, height: 1000)))
+    }
+
     @Test("Leave HDR, multiple soundtracks and unsupported timings to the export preset")
     func fallback() {
         guard #available(iOS 26.0, *) else { return }
