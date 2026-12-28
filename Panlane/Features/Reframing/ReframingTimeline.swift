@@ -113,11 +113,7 @@ private nonisolated struct MotionSection: Sendable {
             path.append(at: offset, subject: selection, horizontal: horizontal)
         }
 
-        for sample in samples where sample.frameTime > segment.start {
-            guard sample.frameTime <= last.frameTime else { break }
-            let offset = CMTimeSubtract(sample.frameTime, start)
-            path.append(at: offset, subject: sample.normalizedRect, horizontal: horizontal)
-        }
+        path.follow(segment, from: start, horizontal: horizontal)
         motion = path
     }
 
@@ -138,6 +134,10 @@ private nonisolated struct CropMotion: Sendable {
     private static let maxSpeed: CGFloat = 1.5
     private static let maxAcceleration: CGFloat = 10
     private static let deadZone: CGFloat = 0.04
+    private static let slowSpeed: CGFloat = 0.65
+    private static let fastSpeed: CGFloat = 1.2
+    private static let responseTime: CGFloat = 0.15
+    private static let lookAhead = CMTime(value: 3, timescale: 10)
 
     // Hold on long gaps. Allow the existing speed limiter to catch up on short gaps.
     static func transitionDuration(distance: CGFloat, extent: CGFloat) -> CMTime {
@@ -158,18 +158,93 @@ private nonisolated struct CropMotion: Sendable {
         knots = [Knot(time: halfWindow, position: initial, area: 0)]
     }
 
-    mutating func append(at offset: CMTime, subject: CGRect, horizontal: Bool) {
+    mutating func follow(_ segment: TrackingTimeline.Segment, from start: CMTime, horizontal: Bool) {
+        guard extent < 1 else { return }
+        let samples = segment.track.samples
+        let selection = segment.track.selection.normalizedRect
+        var lastCenter = horizontal ? selection.midX : selection.midY
+        var lastTime = segment.start
+        var velocity: CGFloat = 0
+        var future = 0
+
+        for index in samples.indices {
+            let sample = samples[index]
+            let time = sample.frameTime
+            guard time < segment.end else { break }
+            guard time > lastTime else { continue }
+            let rect = sample.normalizedRect
+            let center = horizontal ? rect.midX : rect.midY
+            let elapsed = CGFloat(CMTimeSubtract(time, lastTime).seconds)
+            // Filter signed velocity in real time so alternating tracking noise cancels out.
+            velocity = (velocity * Self.responseTime + (center - lastCenter)) / (Self.responseTime + elapsed)
+            lastTime = time
+            lastCenter = center
+
+            // The cursor only advances. Never anticipate a target across a loss boundary.
+            let horizon = CMTimeAdd(time, Self.lookAhead)
+            while future + 1 < samples.count, samples[future + 1].frameTime <= horizon,
+                  samples[future + 1].frameTime < segment.end {
+                future += 1
+            }
+            let lead = anticipation(in: samples, at: index, through: future, horizontal: horizontal)
+            append(
+                at: CMTimeSubtract(time, start),
+                subject: rect,
+                horizontal: horizontal,
+                speed: abs(velocity) / extent,
+                lead: lead
+            )
+        }
+    }
+
+    // Advance the crop only if two later observations would outrun the speed limit.
+    private func anticipation(
+        in samples: [TrackingSample], at index: Int, through future: Int, horizontal: Bool
+    ) -> CGFloat {
+        guard future >= index + 2 else { return 0 }
+        let sample = samples[index]
+        let rect = sample.normalizedRect
+        let span = horizontal ? rect.width : rect.height
+        let budget = min(extent * 0.1, (extent - span) / 4)
+        guard budget > 0 else { return 0 }
+
+        let latest = samples[future]
+        let elapsed = CGFloat(CMTimeSubtract(latest.frameTime, sample.frameTime).seconds)
+        guard elapsed >= Self.responseTime else { return 0 }
+        let center = horizontal ? rect.midX : rect.midY
+        let box = latest.normalizedRect
+        let distance = (horizontal ? box.midX : box.midY) - center
+        let limit = Self.maxSpeed * extent
+        let requiredLead = abs(distance) - limit * elapsed
+        guard requiredLead > 0 else { return 0 }
+
+        let previous = samples[future - 1]
+        let earlier = CGFloat(CMTimeSubtract(previous.frameTime, sample.frameTime).seconds)
+        let other = previous.normalizedRect
+        let direction: CGFloat = distance > 0 ? 1 : -1
+        let confirmed = direction * ((horizontal ? other.midX : other.midY) - center) - limit * earlier
+        return direction * max(0, min(requiredLead, confirmed, budget))
+    }
+
+    mutating func append(
+        at offset: CMTime, subject: CGRect, horizontal: Bool, speed: CGFloat = 0, lead: CGFloat = 0
+    ) {
         guard extent < 1, let previous = knots.last else { return }
         let time = knotTime(CGFloat(offset.seconds))
         let elapsed = time - previous.time
         guard elapsed > 0 else { return }
 
-        // Shrink the dead zone when the subject just fits the crop.
+        // Smoothly narrow the tolerance with speed and reserve room for a wide subject.
         let span = horizontal ? subject.width : subject.height
         let center = horizontal ? subject.midX : subject.midY
-        let radius = min(extent * Self.deadZone, abs(extent - span) / 2)
+        let speedRange = Self.fastSpeed - Self.slowSpeed
+        let progress = min(1, max(0, (speed - Self.slowSpeed) / speedRange))
+        let response = progress * progress * (3 - 2 * progress)
+        let radius = min(extent * Self.deadZone * (1 - 0.9 * response), abs(extent - span) / 8)
         let desired = center - extent / 2
-        let target = min(max(previous.position, desired - radius), desired + radius)
+        var target = min(max(previous.position, desired - radius), desired + radius)
+        if lead > 0 { target = max(target, desired + lead) }
+        if lead < 0 { target = min(target, desired + lead) }
         let step = extent * Self.maxAcceleration * halfWindow * elapsed
         let limited = min(max(target, previous.position - step), previous.position + step)
         let position = min(max(0, limited), 1 - extent)
