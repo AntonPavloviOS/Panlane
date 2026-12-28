@@ -86,29 +86,32 @@ nonisolated struct VideoExportPlan: Sendable {
         }
 
         let step = CMTime(value: 1, timescale: 60)
-        let last = preview.motionRange.end
-        var sample = preview.motionRange.start
         var cursor = timeRange.start
-        var previous = transform(at: sample)
+        var previous = transform(at: cursor)
 
-        while sample < last {
-            try Task.checkCancellation()
-            let next = min(CMTimeAdd(sample, step), last)
-            guard next.isNumeric, next > sample else {
-                throw VideoExportError.invalidTimeline
-            }
-
-            let current = transform(at: next)
-            if current != previous {
-                if cursor < sample {
-                    append(CMTimeRange(start: cursor, end: sample), previous, previous)
+        // Use the exact boundaries of each pan. Collapse gaps to stationary instructions.
+        for range in preview.motionRanges {
+            var sample = range.start
+            let last = range.end
+            while sample < last {
+                try Task.checkCancellation()
+                let next = min(CMTimeAdd(sample, step), last)
+                guard next.isNumeric, next > sample else {
+                    throw VideoExportError.invalidTimeline
                 }
 
-                append(CMTimeRange(start: sample, end: next), previous, current)
-                cursor = next
-                previous = current
+                let current = transform(at: next)
+                if current != previous {
+                    if cursor < sample {
+                        append(CMTimeRange(start: cursor, end: sample), previous, previous)
+                    }
+
+                    append(CMTimeRange(start: sample, end: next), previous, current)
+                    cursor = next
+                    previous = current
+                }
+                sample = next
             }
-            sample = next
         }
 
         // A stationary video needs only one ramp, regardless of its duration.

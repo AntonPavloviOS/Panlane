@@ -34,7 +34,8 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             throw ObjectTrackingError.unsupportedOrientation
         }
 
-        let session = try TrackingSession(selection: selection)
+        let sampler = AppearanceSampler()
+        let session = try TrackingSession(selection: selection, duration: video.duration)
 
         let range: CMTimeRange
         do {
@@ -42,10 +43,15 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
                 from: video,
                 in: CMTimeRange(start: start, end: video.duration),
                 prepare: { buffer in
-                    ImageRequestHandler(buffer, orientation: orientation)
+                    TrackingInput(
+                        handler: ImageRequestHandler(buffer, orientation: orientation),
+                        frame: sampler.sample(buffer, orientation: orientation)
+                    )
                 },
-                onFrame: { time, handler in
-                    try await session.process(handler, at: time)
+                onFrame: { time, input in
+                    if try await session.process(input, at: time) {
+                        sampler.requestNext()
+                    }
                 }
             )
         } catch VideoFrameReaderError.invalidTimeRange {
@@ -54,32 +60,39 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             throw ObjectTrackingError.noObservations
         }
 
-        let track = try await session.finish(at: range.end)
-        return TrackingTimeline(track: track, end: range.end)
+        return try await session.finish(at: range.end)
     }
 }
 
 // MARK: - Tracking Session
 
+private nonisolated struct TrackingInput: Sendable {
+    let handler: ImageRequestHandler
+    let frame: AppearanceFrame?
+}
+
 private actor TrackingSession {
 
     private var request: TrackObjectRequest
-    private var builder: ForwardTrackBuilder
+    private var tracking: AutomaticTracking
 
-    init(selection: SubjectSelection) throws {
+    init(selection: SubjectSelection, duration: CMTime) throws {
+        let initial = try Self.makeRequest(for: selection)
+        request = initial
+        tracking = AutomaticTracking(
+            selection: selection,
+            duration: duration,
+            warmupFrames: max(1, Int(initial.minimumLatencyFrameCount))
+        )
+    }
+
+    private static func makeRequest(for selection: SubjectSelection) throws -> TrackObjectRequest {
         let request = TrackObjectRequest(
             detectedObject: VisionObservationMapper.initialObservation(
                 for: selection
             ),
             frameAnalysisSpacing: .zero
         )
-
-        builder = ForwardTrackBuilder(
-            selection: selection,
-            warmupFrames: max(1, Int(request.minimumLatencyFrameCount))
-        )
-
-        self.request = request
 
         #if targetEnvironment(simulator)
         // Automatic device selection can crash Vision on the
@@ -95,33 +108,35 @@ private actor TrackingSession {
             )
         }
 
-        self.request.setComputeDevice(cpu, for: .main)
+        request.setComputeDevice(cpu, for: .main)
         #endif
+        return request
     }
 
-    func process(
-        _ handler: ImageRequestHandler,
-        at time: CMTime
-    ) async throws {
+    func process(_ input: TrackingInput, at time: CMTime) async throws -> Bool {
+        switch try tracking.action(for: input.frame, at: time) {
+        case .skip:
+            return tracking.needsNextSample(after: time)
+        case .restart(let subject):
+            request = try Self.makeRequest(for: subject)
+        case .track:
+            break
+        }
+
         try Task.checkCancellation()
-
-        let observation: DetectedObjectObservation? =
-            try await handler.perform(request)
-
+        let observation: DetectedObjectObservation? = try await input.handler.perform(request)
         try Task.checkCancellation()
-
-        try builder.append(
+        try tracking.append(
             at: time,
-            rect: observation.map {
-                VisionObservationMapper.normalizedVideoRect(from: $0)
-            },
-            confidence: observation?.confidence ?? 0
+            rect: observation.map { VisionObservationMapper.normalizedVideoRect(from: $0) },
+            confidence: observation?.confidence ?? 0,
+            frame: input.frame
         )
+        return tracking.needsNextSample(after: time)
     }
 
-    func finish(at end: CMTime) throws -> SubjectTrack {
-        try Task.checkCancellation()
-        return try builder.finish(at: end)
+    func finish(at end: CMTime) throws -> TrackingTimeline {
+        try tracking.finish(at: end)
     }
 }
 

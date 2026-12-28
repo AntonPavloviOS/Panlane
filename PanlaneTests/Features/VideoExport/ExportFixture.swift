@@ -39,6 +39,13 @@ nonisolated enum ExportFixture {
         first: Int = 0,
         last: Int = 49
     ) throws -> ReframingPreview {
+        let timeline = try tracking(first: first, last: last)
+        return try #require(
+            ReframingPreview(tracking: timeline, video: video, videoTrackEnd: time(50))
+        )
+    }
+
+    static func tracking(first: Int, last: Int) throws -> TrackingTimeline {
         let samples = try (first...last).map { frame in
             let rect = CGRect(
                 x: CGFloat(64 + 8 * frame) / 640,
@@ -55,14 +62,10 @@ nonisolated enum ExportFixture {
             SubjectSelection(normalizedRect: initial.normalizedRect, frameTime: initial.frameTime)
         )
         let track = try #require(SubjectTrack(selection: selection, samples: samples))
-        let timeline = TrackingTimeline(
+        return TrackingTimeline(
             track: track,
             end: time(last + 1),
             endReason: last == 49 ? .videoEnd : .subjectLost
-        )
-
-        return try #require(
-            ReframingPreview(tracking: timeline, video: video, videoTrackEnd: time(50))
         )
     }
 }

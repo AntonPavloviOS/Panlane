@@ -120,6 +120,30 @@ struct VideoExportServiceTests {
         try await Self.checkMarker(in: file.url)
     }
 
+    @Test("A recovered MP4 follows the marker across a gap and excludes the audio tail")
+    func recoveredExport() async throws {
+        let video = try await VideoImportService().importSample(
+            named: "ExportAudioTail",
+            withExtension: "mp4",
+            in: Bundle(for: ExportBundleToken.self)
+        )
+        let first = try ExportFixture.tracking(first: 0, last: 6)
+        let partial = try await ReframingPreview.prepare(tracking: first, video: video)
+        let recovery = try #require(
+            TrackingRecovery(original: first, videoTrackEnd: partial.videoTrackEnd)
+        )
+        let second = try ExportFixture.tracking(first: 17, last: 49)
+        let joined = try recovery.accepting(second, from: second.track.selection)
+        let preview = try await ReframingPreview.prepare(tracking: joined, video: video)
+        let file = try await VideoExportService().export(video: video, preview: preview)
+        defer { withExtendedLifetime(file) {} }
+
+        let asset = AVURLAsset(url: file.url)
+        let duration = try await asset.load(.duration)
+        #expect(abs(duration.seconds - 2) < 0.05)
+        try await Self.checkMarker(in: file.url)
+    }
+
     @Test("A cancelled export stops before opening the source file")
     func cancelledExport() async throws {
         let video = ExportFixture.video()

@@ -15,6 +15,7 @@ nonisolated struct ReframingPreview: Sendable {
 
     // The same path is used for playback and export, including both stationary ends.
     let motionRange: CMTimeRange
+    var motionRanges: [CMTimeRange] { timeline.motionRanges }
     var videoTrackEnd: CMTime { timeline.end }
 
     private let timeline: ReframingTimeline
@@ -58,13 +59,12 @@ nonisolated struct ReframingPreview: Sendable {
                   geometry: geometry,
                   videoTrackEnd: videoTrackEnd
               ),
-              let last = tracking.track.samples.last(where: { $0.frameTime < tracking.end }),
               let firstCrop = timeline.normalizedCropRect(at: timeline.start),
-              let lastCrop = timeline.normalizedCropRect(at: last.frameTime) else {
+              let lastCrop = timeline.normalizedCropRect(at: timeline.lastObservationTime) else {
             return nil
         }
 
-        motionRange = CMTimeRange(start: timeline.start, end: last.frameTime)
+        motionRange = CMTimeRange(start: timeline.start, end: timeline.lastObservationTime)
         self.timeline = timeline
         self.firstCrop = firstCrop
         self.lastCrop = lastCrop
