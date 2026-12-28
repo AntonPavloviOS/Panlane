@@ -29,6 +29,9 @@ struct HomeView: View {
 
                     actions
                         .padding(.horizontal, Spacing.xLarge)
+
+                    footer
+                        .padding(.horizontal, Spacing.xLarge)
                 }
                 .padding(.vertical, Spacing.medium)
                 .frame(
@@ -53,6 +56,41 @@ struct HomeView: View {
             Text(.homeSubtitle)
                 .font(Typography.body)
                 .foregroundStyle(Color(.textSecondary))
+        }
+    }
+
+    private var footer: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.large) {
+                footerLinks
+            }
+
+            VStack(spacing: Spacing.xSmall) {
+                footerLinks
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .font(Typography.caption)
+        .foregroundStyle(Color(.textSecondary))
+        .tint(Color(.textSecondary))
+    }
+
+    @ViewBuilder
+    private var footerLinks: some View {
+        if let url = AppLinks.privacyPolicy {
+            Link(destination: url) {
+                Text(.homePrivacyPolicy)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+        }
+
+        if let url = AppLinks.support {
+            Link(destination: url) {
+                Text(.homeSupport)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
         }
     }
 

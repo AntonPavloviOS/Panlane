@@ -61,6 +61,30 @@
         }
       }
     },
+    "homePrivacyPolicy" : {
+      "comment" : "Link to the application's privacy policy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        }
+      }
+    },
+    "homeSupport" : {
+      "comment" : "Link to the application's support page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support"
+          }
+        }
+      }
+    },
     "homeSubtitle" : {
       "comment" : "Brief description of the app's core functionality.",
       "extractionState" : "manual",
