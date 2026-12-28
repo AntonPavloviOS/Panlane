@@ -11,7 +11,7 @@ import CoreMedia
 /// Presentation rules for previewing a forward track on the full playback timeline.
 nonisolated struct ReframingPreview: Sendable {
 
-    static let aspectSize = CGSize(width: 9, height: 16)
+    let aspectRatio: ReframingAspectRatio
 
     // The same path is used for playback and export, including both stationary ends.
     let motionRange: CMTimeRange
@@ -26,7 +26,9 @@ nonisolated struct ReframingPreview: Sendable {
     @concurrent
     static func prepare(
         tracking: TrackingTimeline,
-        video: ImportedVideo
+        video: ImportedVideo,
+        aspectRatio: ReframingAspectRatio = .nineBySixteen,
+        knownVideoTrackEnd: CMTime? = nil
     ) async throws -> Self {
         try Task.checkCancellation()
 
@@ -35,13 +37,19 @@ nonisolated struct ReframingPreview: Sendable {
         case .videoEnd:
             end = tracking.end
         case .subjectLost:
-            end = try await VideoFrameReader().videoTrackEnd(in: video, from: tracking.start)
+            // Changing the crop can reuse the video boundary already resolved for this track.
+            if let knownVideoTrackEnd {
+                end = knownVideoTrackEnd
+            } else {
+                end = try await VideoFrameReader().videoTrackEnd(in: video, from: tracking.start)
+            }
         }
 
         guard let preview = Self(
             tracking: tracking,
             video: video,
-            videoTrackEnd: end
+            videoTrackEnd: end,
+            aspectRatio: aspectRatio
         ) else {
             throw ObjectTrackingError.invalidTimeline
         }
@@ -50,10 +58,15 @@ nonisolated struct ReframingPreview: Sendable {
         return preview
     }
 
-    init?(tracking: TrackingTimeline, video: ImportedVideo, videoTrackEnd: CMTime) {
+    init?(
+        tracking: TrackingTimeline,
+        video: ImportedVideo,
+        videoTrackEnd: CMTime,
+        aspectRatio: ReframingAspectRatio = .nineBySixteen
+    ) {
         guard video.duration.isNumeric, videoTrackEnd.isNumeric,
               videoTrackEnd <= video.duration,
-              let geometry = ReframingGeometry(displaySize: video.displaySize),
+              let geometry = ReframingGeometry(displaySize: video.displaySize, aspectRatio: aspectRatio),
               let timeline = ReframingTimeline(
                   tracking: tracking,
                   geometry: geometry,
@@ -64,6 +77,7 @@ nonisolated struct ReframingPreview: Sendable {
             return nil
         }
 
+        self.aspectRatio = aspectRatio
         motionRange = CMTimeRange(start: timeline.start, end: timeline.lastObservationTime)
         self.timeline = timeline
         self.firstCrop = firstCrop

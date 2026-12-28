@@ -7,12 +7,12 @@
 
 import CoreGraphics
 
-/// The largest 9:16 crop inside the display-oriented video.
+/// The largest crop of the selected shape inside the display-oriented video.
 nonisolated struct ReframingGeometry: Sendable {
 
     let normalizedCropSize: CGSize
 
-    init?(displaySize: CGSize) {
+    init?(displaySize: CGSize, aspectRatio: ReframingAspectRatio = .nineBySixteen) {
         guard displaySize.width > 0, displaySize.height > 0 else {
             return nil
         }
@@ -22,7 +22,7 @@ nonisolated struct ReframingGeometry: Sendable {
             return nil
         }
 
-        let targetAspect: CGFloat = 9.0 / 16.0
+        let targetAspect = aspectRatio.size.width / aspectRatio.size.height
         normalizedCropSize = CGSize(
             width: min(1, targetAspect / sourceAspect),
             height: min(1, sourceAspect / targetAspect)

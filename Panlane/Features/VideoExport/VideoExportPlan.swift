@@ -30,7 +30,7 @@ nonisolated struct VideoExportPlan: Sendable {
             .applying(video.preferredTransform)
             .standardized
 
-        guard let size = quality.renderSize(for: bounds.size),
+        guard let size = quality.renderSize(for: bounds.size, aspectRatio: preview.aspectRatio),
               bounds.minX.isFinite, bounds.minY.isFinite,
               VideoOrientationMapper.orientation(for: video.preferredTransform) != nil,
               video.duration.isNumeric, video.duration > .zero,
@@ -46,7 +46,7 @@ nonisolated struct VideoExportPlan: Sendable {
         }
 
         renderSize = size
-        // A full-frame 9:16 source leaves no room for camera motion. Never pass through
+        // A matching full frame leaves no room for camera motion. Never pass through
         // a delayed track or an audio tail, even if the pixel dimensions match.
         canPassThrough = size == bounds.size && trackRange.start == .zero &&
             trackRange.end == video.duration
@@ -61,7 +61,7 @@ nonisolated struct VideoExportPlan: Sendable {
         )
     }
 
-    /// Map encoded pixels into the same viewport used by the vertical player.
+    /// Map encoded pixels into the same viewport used by the preview.
     func transform(at time: CMTime) -> CGAffineTransform {
         let frame = preview.playerFrame(at: time, in: renderSize)
         let scale = CGAffineTransform(
@@ -78,8 +78,8 @@ nonisolated struct VideoExportPlan: Sendable {
         _ append: (CMTimeRange, CGAffineTransform, CGAffineTransform) -> Void
     ) throws {
         try Task.checkCancellation()
-        // A native 9:16 frame has no room to pan, even when resized.
-        if displaySize.width * 16 == displaySize.height * 9 {
+        // Only a source matching the chosen aspect ratio has no room to pan.
+        if preview.aspectRatio.matches(displaySize) {
             let still = transform(at: timeRange.start)
             append(timeRange, still, still)
             return

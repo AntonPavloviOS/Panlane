@@ -13,9 +13,12 @@ nonisolated enum VideoExportQuality: CaseIterable, Hashable, Sendable {
     case fullHD
     case ultraHD
 
-    /// A 9:16 frame with even pixel dimensions consists of whole 18 × 32 units.
-    /// Work in display orientation so a rotated landscape track can use its full height.
-    func renderSize(for displaySize: CGSize) -> CGSize? {
+    /// Fit whole pairs of the reduced ratio so both dimensions are even.
+    /// The display size already includes the source track's orientation.
+    func renderSize(
+        for displaySize: CGSize,
+        aspectRatio: ReframingAspectRatio = .nineBySixteen
+    ) -> CGSize? {
         guard displaySize.width.isFinite, displaySize.height.isFinite,
               displaySize.width > 0, displaySize.height > 0 else {
             return nil
@@ -23,20 +26,26 @@ nonisolated enum VideoExportQuality: CaseIterable, Hashable, Sendable {
 
         switch self {
         case .automatic:
-            let units = min(displaySize.width / 18, displaySize.height / 32, 120).rounded(.down)
-            guard units >= 1 else { return nil }
-            return CGSize(width: units * 18, height: units * 32)
+            let unit = aspectRatio.size
+            let columns = min(displaySize.width, 2160) / (2 * unit.width)
+            let rows = displaySize.height / (2 * unit.height)
+            let pairs = min(columns, rows).rounded(.down)
+            guard pairs >= 1 else { return nil }
+            return CGSize(width: pairs * 2 * unit.width, height: pairs * 2 * unit.height)
         case .hd720:
-            return CGSize(width: 720, height: 1280)
+            return aspectRatio.dimensions(forWidth: 720)
         case .fullHD:
-            return CGSize(width: 1080, height: 1920)
+            return aspectRatio.dimensions(forWidth: 1080)
         case .ultraHD:
-            return CGSize(width: 2160, height: 3840)
+            return aspectRatio.dimensions(forWidth: 2160)
         }
     }
 
-    func requiresUpscaling(for displaySize: CGSize) -> Bool {
-        guard let size = renderSize(for: displaySize) else { return false }
+    func requiresUpscaling(
+        for displaySize: CGSize,
+        aspectRatio: ReframingAspectRatio = .nineBySixteen
+    ) -> Bool {
+        guard let size = renderSize(for: displaySize, aspectRatio: aspectRatio) else { return false }
         return size.width > displaySize.width || size.height > displaySize.height
     }
 }

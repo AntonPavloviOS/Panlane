@@ -37,11 +37,12 @@ nonisolated enum ExportFixture {
     static func preview(
         for video: ImportedVideo,
         first: Int = 0,
-        last: Int = 49
+        last: Int = 49,
+        aspectRatio: ReframingAspectRatio = .nineBySixteen
     ) throws -> ReframingPreview {
         let timeline = try tracking(first: first, last: last)
         return try #require(
-            ReframingPreview(tracking: timeline, video: video, videoTrackEnd: time(50))
+            ReframingPreview(tracking: timeline, video: video, videoTrackEnd: time(50), aspectRatio: aspectRatio)
         )
     }
 

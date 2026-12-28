@@ -89,20 +89,25 @@ nonisolated enum HDVideoEncoder {
         isHDR: Bool,
         audioTrackCount: Int
     ) -> [String: Any]? {
-        guard size == CGSize(width: 720, height: 1280),
+        let supportedSize = ReframingAspectRatio.allCases.contains {
+            $0.dimensions(forWidth: 720) == size
+        }
+        guard supportedSize,
               !isHDR, (0...1).contains(audioTrackCount),
               frameDuration.isNumeric, frameDuration > .zero else { return nil }
 
         let rate = 1 / frameDuration.seconds
         guard (1...60).contains(rate) else { return nil }
 
-        // The rate is a hint for compression. Source timestamps drive playback.
+        // Keep the same bits per pixel as the original 720 × 1280 preset.
+        let referenceRate = rate > 30 ? 5_000_000 : 3_000_000
+        let bitRate = referenceRate * Int(size.height) / 1280
         return [
             AVVideoCodecKey: AVVideoCodecType.hevc,
             AVVideoWidthKey: Int(size.width),
             AVVideoHeightKey: Int(size.height),
             AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: rate > 30 ? 5_000_000 : 3_000_000,
+                AVVideoAverageBitRateKey: bitRate,
                 AVVideoExpectedSourceFrameRateKey: Int(rate.rounded())
             ]
         ]

@@ -13,7 +13,7 @@ nonisolated struct ReframingLayout: Sendable {
 
     enum Mode: Hashable, Sendable {
         case original
-        case vertical
+        case reframed
         case compare
     }
 
@@ -37,16 +37,16 @@ nonisolated struct ReframingLayout: Sendable {
             switch selection {
             case .original:
                 mode = .original
-            case .vertical:
-                mode = .vertical
+            case .reframed:
+                mode = .reframed
             case .compare, nil:
-                mode = allowsComparison ? .compare : .vertical
+                mode = allowsComparison ? .compare : .reframed
             }
             return ReframingLayout(mode: mode, preview: preview)
         }
 
         func canExport(_ layout: ReframingLayout) -> Bool {
-            self == .library && layout.mode == .vertical
+            self == .library && layout.mode == .reframed
         }
     }
 
@@ -65,15 +65,9 @@ nonisolated struct ReframingLayout: Sendable {
     }
 
     func aspectSize(for source: CGSize) -> CGSize {
-        let vertical = ReframingPreview.aspectSize
-        switch mode {
-        case .original:
-            return source
-        case .vertical:
-            return vertical
-        case .compare:
-            return CGSize(width: 2 * vertical.width, height: vertical.height)
-        }
+        guard let aspect = preview?.aspectRatio.size else { return source }
+        guard mode == .compare else { return aspect }
+        return CGSize(width: 2 * aspect.width, height: aspect.height)
     }
 
     func frames(at time: CMTime, in bounds: CGSize, spacing: CGFloat) -> Frames {
@@ -91,7 +85,7 @@ nonisolated struct ReframingLayout: Sendable {
             return Frames(pane: bounds, player: player, center: nil)
         }
 
-        let aspect = ReframingPreview.aspectSize
+        let aspect = preview.aspectRatio.size
         let gap = spacing.isFinite ? max(0, spacing) : 0
         let scale = min((bounds.width - gap) / (2 * aspect.width), bounds.height / aspect.height)
         guard scale > 0 else {

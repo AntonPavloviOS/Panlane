@@ -4,7 +4,7 @@
 
 **Intelligent video reframing for iOS.**
 
-Panlane turns a landscape video into a **9:16 clip that follows the subject you select**. Preview the framing on your iPhone, then save a **vertical MP4 up to 4K** to Photos. Tracking, reframing and export all run on the device.
+Panlane follows a subject you select and reframes your video for **9:16, 4:5 or 1:1**. Preview each crop on your iPhone and save an MP4 to Photos. Tracking, reframing and export all run on the device.
 
 [Development Roadmap](https://github.com/users/AntonPavloviOS/projects/2) · [Releases](https://github.com/AntonPavloviOS/Panlane/releases) · [CI Pipeline](https://github.com/AntonPavloviOS/Panlane/actions) · [Code Coverage](https://codecov.io/gh/AntonPavloviOS/Panlane)
 
@@ -20,7 +20,7 @@ Panlane turns a landscape video into a **9:16 clip that follows the subject you 
   <strong>Original &nbsp;·&nbsp; 9:16 Preview</strong>
 </p>
 
-Switch between **Original** and **9:16** at the same playback position. The tracking box appears only in the original view.
+The preview starts in **9:16**. Tap the active ratio to choose **4:5** or **1:1**. Switch to **Original** to see the tracking box, then tap the ratio to return to your last crop at the same playback position.
 
 <details>
 <summary><strong>More screenshots · Import, tracking and export</strong></summary>
@@ -63,7 +63,7 @@ Switch between **Original** and **9:16** at the same playback position. The trac
 
 ## Overview
 
-A fixed center crop can cut a moving subject out of the shot. Panlane uses Apple Vision to track the subject forward from the frame you choose. It turns those positions into a smooth path for the vertical crop.
+A fixed center crop can cut a moving subject out of the shot. Panlane uses Apple Vision to track the subject forward from the frame you choose. It turns those positions into a smooth camera path for the selected aspect ratio.
 
 The preview and the exported video share that path. If you select a subject halfway through a clip, the first half keeps the initial framing. If tracking ends early, the crop holds its last reliable position while the video continues to the end.
 
@@ -71,7 +71,7 @@ The preview and the exported video share that path. If you select a subject half
 
 ### Built-in Sample Video
 
-Tap **Try sample video** to play a nine-second drive through the mountains without opening Photos. In **Compare**, watch the car leave the fixed center crop on the left while **Auto Reframe** keeps it in view on the right. Switch to **Original** to see the tracking box or **9:16** to see the result on its own.
+Tap **Try sample video** to play a nine-second drive through the mountains without opening Photos. In **Compare**, watch the car leave the fixed center crop on the left while **Auto Reframe** follows it on the right. Tap **9:16** to see the result on its own. Tap the active ratio to change it, then return to **Compare** to see both crops in that format.
 
 The sample bundles a landscape video and the car’s bounds for each frame. Panlane computes the crop during playback using the same camera motion as for personal videos. **Choose video** uses Vision to track your selection and lets you export the result.
 
@@ -95,15 +95,22 @@ The sample bundles a landscape video and the car’s bounds for each frame. Panl
 
 ### Automatic Reframing
 
-- Panlane fits the largest possible 9:16 crop within the video frame.
+- Panlane fits the largest possible **9:16**, **4:5** or **1:1** crop inside the source frame. Changing the format recalculates camera motion from the existing tracking data.
 - A small dead zone filters jitter. Speed and acceleration limits smooth out changes in direction.
 - During a gap the box stays hidden. When the subject returns, the crop moves smoothly toward its new position.
 - You can seek, replay and switch modes without repeating the analysis.
 
-### Vertical Video Export
+### Video Export
 
-- **Auto** selects the largest even 9:16 frame that fits the crop, up to 2160 × 3840. A 3840 × 2160 landscape video yields 1206 × 2144. A 2160 × 3840 portrait video keeps its full resolution.
-- Choose **720p**, **1080p** or **4K** for a specific resolution. Panlane shows the output dimensions and warns if the crop needs enlarging. After saving, it shows the size of the finished MP4 when available.
+**Auto** chooses the largest even dimensions that fit the crop without enlarging it, up to 2160 pixels wide. The table shows Auto for a landscape 4K source alongside the three fixed sizes.
+
+| Format | Auto for 3840 × 2160 | 720 px wide | 1080 px wide | 2160 px wide |
+| --- | --- | --- | --- | --- |
+| 9:16 | 1206 × 2144 | 720 × 1280 | 1080 × 1920 | 2160 × 3840 |
+| 4:5 | 1728 × 2160 | 720 × 900 | 1080 × 1350 | 2160 × 2700 |
+| 1:1 | 2160 × 2160 | 720 × 720 | 1080 × 1080 | 2160 × 2160 |
+
+- The export sheet shows output dimensions and warns when the selected size enlarges the crop. After saving, it shows the finished file size when available.
 - Panlane saves a new MP4 and leaves the source intact. Compatible full-frame clips can keep their original encoding when the export requires no resizing or trimming.
 - Panlane keeps the source audio in sync and trims any audio that extends past the last video frame.
 - Cancel while rendering, retry a failed export or open Settings if Photos access is denied.
@@ -128,7 +135,7 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 | VideoPlayback | Playback state, timeline controls and AVPlayer integration |
 | SubjectSelection | Selection gestures and mapping between player and video coordinates |
 | ObjectTracking | Frame decoding, Vision tracking and detection of tracking loss |
-| Reframing | Crop geometry, camera motion and vertical preview |
+| Reframing | Aspect ratios, crop geometry, camera motion and preview |
 | VideoExport | Video composition, MP4 rendering and saving to Photos |
 | SampleVideo | Bundled playback, frame bounds and the comparison demo |
 | Resources | Asset catalogs, localization and sample media |
@@ -188,7 +195,7 @@ The project configuration and CI workflow are the source of truth for developmen
 5. Build and run using `⌘ + R`.
 6. Tap **Choose video** and select a clip from Photos.
 7. Pause on a clear frame, select the subject and tap **Track subject**.
-8. Switch to **9:16** and play the video to review the framing.
+8. Play the preview. Keep **9:16** or tap the selected ratio to choose **4:5** or **1:1**.
 9. Tap the export icon, choose a quality or keep **Auto**, then tap **Save to Photos**. Allow Panlane to add videos if prompted.
 
 <details>
@@ -240,7 +247,7 @@ Current source-line coverage is also available through the Codecov badge and [Co
 - Interrupted and cancelled seek operations
 - Playback error handling
 - Forward tracking, confidence loss and partial tracking results
-- 9:16 crop geometry, motion smoothing and playback boundaries
+- 9:16, 4:5 and 1:1 crop geometry, motion smoothing and playback boundaries
 - Preview and export framing across video orientations
 - Rendered MP4 dimensions, frame rate, duration and audio trimming
 - Photos permission denial, cancellation, retry and duplicate save prevention
@@ -507,8 +514,8 @@ The checklists below summarize major product, engineering and distribution miles
 - [x] Interactive subject selection
 - [x] On-device object tracking
 - [x] Smooth automatic reframing
-- [x] Switch between Original and 9:16 views
-- [x] Vertical video export (9:16)
+- [x] Switch between Original and the selected crop without repeating tracking
+- [x] Preview and export 9:16, 4:5 and 1:1 videos
 - [x] Side-by-side comparison of automatic and fixed center crops (sample only)
 - [x] Built-in sample video
 - [x] Automatically find the selected subject again after tracking loss
