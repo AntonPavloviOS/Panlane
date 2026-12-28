@@ -91,11 +91,13 @@ The sample bundles a landscape video and the car’s bounds for each frame. Panl
 - Select a subject at a specific playback time and adjust the bounding box.
 - Track the subject frame by frame with Vision. You can cancel while analysis is running.
 - Follow the tracking box during playback. If Panlane loses the subject, the player shows when tracking stopped.
+- If the subject disappears, Panlane looks for its colors and visual pattern across the frame. Tracking resumes automatically after several consistent matches. Ambiguous matches leave the last reliable crop in place.
 
 ### Automatic Reframing
 
 - Panlane fits the largest possible 9:16 crop within the video frame.
 - A small dead zone filters jitter. Speed and acceleration limits smooth out changes in direction.
+- During a gap the box stays hidden. When the subject returns, the crop moves smoothly toward its new position.
 - You can seek, replay and switch modes without repeating the analysis.
 
 ### Vertical Video Export
@@ -509,6 +511,7 @@ The checklists below summarize major product, engineering and distribution miles
 - [x] Vertical video export (9:16)
 - [x] Side-by-side comparison of automatic and fixed center crops (sample only)
 - [x] Built-in sample video
+- [x] Automatically find the selected subject again after tracking loss
 
 </details>
 

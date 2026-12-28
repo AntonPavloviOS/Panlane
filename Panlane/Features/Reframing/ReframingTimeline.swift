@@ -14,8 +14,15 @@ nonisolated struct ReframingTimeline: Sendable {
     let start: CMTime
     let end: CMTime
 
+    let lastObservationTime: CMTime
+
     private let size: CGSize
-    private let motion: CropMotion
+    private let sections: [MotionSection]
+
+    // Include any lead-in pan, excluding long holds between passes.
+    var motionRanges: [CMTimeRange] {
+        sections.map { CMTimeRange(start: $0.start, end: $0.lastObservationTime) }
+    }
 
     /// Pass the end of the video track, excluding any trailing audio.
     init?(
@@ -23,52 +30,99 @@ nonisolated struct ReframingTimeline: Sendable {
         geometry: ReframingGeometry,
         videoTrackEnd: CMTime
     ) {
-        let samples = tracking.track.samples
-        let selection = tracking.track.selection
-        guard tracking.start.isNumeric, tracking.start >= .zero,
-              tracking.end.isNumeric, tracking.end > tracking.start,
-              videoTrackEnd.isNumeric, videoTrackEnd >= tracking.end,
-              let initial = geometry.normalizedCropRect(for: selection.normalizedRect),
-              let last = samples.last(where: { $0.frameTime < tracking.end }),
-              last.frameTime >= tracking.start else {
+        guard videoTrackEnd.isNumeric, tracking.end.isNumeric,
+              videoTrackEnd >= tracking.end else {
             return nil
         }
 
+        var paths: [MotionSection] = []
+        for segment in tracking.segments {
+            guard let section = MotionSection(segment, geometry: geometry, previous: paths.last) else {
+                return nil
+            }
+            paths.append(section)
+        }
+
+        guard let last = paths.last else { return nil }
+        sections = paths
         start = tracking.start
         end = tracking.endReason == .subjectLost ? videoTrackEnd : tracking.end
-        size = initial.size
-
-        let duration = CGFloat(CMTimeSubtract(last.frameTime, start).seconds)
-        guard duration.isFinite, duration >= 0 else { return nil }
-
-        // The largest inscribed crop can travel along at most one axis.
-        let horizontal = size.width < 1
-        var path = CropMotion(
-            initial: horizontal ? initial.minX : initial.minY,
-            extent: horizontal ? size.width : size.height,
-            duration: duration
-        )
-
-        for sample in samples where sample.frameTime > start && sample.frameTime <= last.frameTime {
-            let rect = sample.normalizedRect
-            path.append(
-                seconds: CGFloat(CMTimeSubtract(sample.frameTime, start).seconds),
-                center: horizontal ? rect.midX : rect.midY,
-                span: horizontal ? rect.width : rect.height
-            )
-        }
-        motion = path
+        size = geometry.normalizedCropSize
+        lastObservationTime = last.lastObservationTime
     }
 
     func normalizedCropRect(at time: CMTime) -> CGRect? {
-        guard time.isNumeric, time >= start, time < end else { return nil }
+        guard time.isNumeric, time >= start, time < end,
+              let path = sections.last(atOrBefore: time, timeOf: { $0.start }) else {
+            return nil
+        }
 
-        let position = motion.position(at: CGFloat(CMTimeSubtract(time, start).seconds))
+        let position = path.position(at: time)
         let origin = size.width < 1
             ? CGPoint(x: position, y: 0)
             : CGPoint(x: 0, y: position)
 
         return CGRect(origin: origin, size: size)
+    }
+}
+
+/// Each pass ends at rest. A new one may start panning during the gap, but never
+/// changes an earlier pass or interpolates an observation for an unseen subject.
+private nonisolated struct MotionSection: Sendable {
+    let start: CMTime
+    let end: CMTime
+    let lastObservationTime: CMTime
+    private let motion: CropMotion
+
+    init?(
+        _ segment: TrackingTimeline.Segment,
+        geometry: ReframingGeometry,
+        previous: MotionSection?
+    ) {
+        let samples = segment.track.samples
+        let selection = segment.track.selection.normalizedRect
+        guard segment.start.isNumeric, segment.start >= .zero,
+              segment.end.isNumeric, segment.end > segment.start,
+              let initial = geometry.normalizedCropRect(for: selection),
+              let last = samples.last(where: { $0.frameTime < segment.end }),
+              last.frameTime >= segment.start else {
+            return nil
+        }
+
+        let horizontal = initial.width < 1
+        let extent = horizontal ? initial.width : initial.height
+        let target = horizontal ? initial.minX : initial.minY
+        let origin: CGFloat
+        if let previous {
+            origin = previous.position(at: previous.end)
+            let lead = CropMotion.transitionDuration(distance: abs(origin - target), extent: extent)
+            start = max(previous.end, CMTimeSubtract(segment.start, lead))
+        } else {
+            origin = target
+            start = segment.start
+        }
+
+        end = segment.end
+        lastObservationTime = last.frameTime
+        let duration = CGFloat(CMTimeSubtract(last.frameTime, start).seconds)
+        guard duration.isFinite, duration >= 0 else { return nil }
+
+        var path = CropMotion(initial: origin, extent: extent, duration: duration)
+        if start < segment.start {
+            let offset = CMTimeSubtract(segment.start, start)
+            path.append(at: offset, subject: selection, horizontal: horizontal)
+        }
+
+        for sample in samples where sample.frameTime > segment.start {
+            guard sample.frameTime <= last.frameTime else { break }
+            let offset = CMTimeSubtract(sample.frameTime, start)
+            path.append(at: offset, subject: sample.normalizedRect, horizontal: horizontal)
+        }
+        motion = path
+    }
+
+    func position(at time: CMTime) -> CGFloat {
+        motion.position(at: CGFloat(CMTimeSubtract(time, start).seconds))
     }
 }
 
@@ -85,6 +139,13 @@ private nonisolated struct CropMotion: Sendable {
     private static let maxAcceleration: CGFloat = 10
     private static let deadZone: CGFloat = 0.04
 
+    // Hold on long gaps. Allow the existing speed limiter to catch up on short gaps.
+    static func transitionDuration(distance: CGFloat, extent: CGFloat) -> CMTime {
+        guard distance > 0 else { return .zero }
+        let seconds = distance / (extent * maxSpeed) + 2 * maxSpeed / maxAcceleration
+        return CMTime(seconds: Double(seconds), preferredTimescale: 60_000)
+    }
+
     private let extent: CGFloat
     private let duration: CGFloat
     private let halfWindow: CGFloat
@@ -97,13 +158,15 @@ private nonisolated struct CropMotion: Sendable {
         knots = [Knot(time: halfWindow, position: initial, area: 0)]
     }
 
-    mutating func append(seconds: CGFloat, center: CGFloat, span: CGFloat) {
+    mutating func append(at offset: CMTime, subject: CGRect, horizontal: Bool) {
         guard extent < 1, let previous = knots.last else { return }
-        let time = knotTime(seconds)
+        let time = knotTime(CGFloat(offset.seconds))
         let elapsed = time - previous.time
         guard elapsed > 0 else { return }
 
         // Shrink the dead zone when the subject just fits the crop.
+        let span = horizontal ? subject.width : subject.height
+        let center = horizontal ? subject.midX : subject.midY
         let radius = min(extent * Self.deadZone, abs(extent - span) / 2)
         let desired = center - extent / 2
         let target = min(max(previous.position, desired - radius), desired + radius)
