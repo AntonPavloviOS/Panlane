@@ -550,10 +550,20 @@ The checklists below summarize major product, engineering and distribution miles
 <summary><strong>Distribution</strong></summary>
 
 - [x] Initial GitHub pre-release
+- [x] Privacy Policy and Support pages
 - [ ] Automated TestFlight distribution
 - [ ] App Store release
 
 </details>
+
+## Privacy & Support
+
+Panlane is designed with privacy in mind. Video processing,
+subject tracking and reframing are performed entirely on-device,
+without uploading media to external servers.
+
+- [Privacy Policy](https://antonpavlovios.github.io/Panlane/privacy/)
+- [Support & FAQ](https://antonpavlovios.github.io/Panlane/support/)
 
 ## Feedback & Contributions
 
