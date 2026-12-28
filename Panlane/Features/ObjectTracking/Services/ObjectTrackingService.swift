@@ -19,6 +19,9 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
         in video: ImportedVideo,
         from selection: SubjectSelection
     ) async throws -> TrackingTimeline {
+        let interval = PipelineInterval("TrackSubject")
+        defer { interval?.end() }
+
         try Task.checkCancellation()
 
         let start = selection.frameTime

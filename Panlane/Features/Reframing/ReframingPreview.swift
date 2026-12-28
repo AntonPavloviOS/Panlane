@@ -30,6 +30,9 @@ nonisolated struct ReframingPreview: Sendable {
         aspectRatio: ReframingAspectRatio = .nineBySixteen,
         knownVideoTrackEnd: CMTime? = nil
     ) async throws -> Self {
+        let interval = PipelineInterval("PreparePreview")
+        defer { interval?.end() }
+
         try Task.checkCancellation()
 
         let end: CMTime
