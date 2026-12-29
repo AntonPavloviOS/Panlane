@@ -143,6 +143,56 @@ struct VideoExportViewModelTests {
         #expect(model.start(video: video, preview: preview) == nil)
     }
 
+    @Test("A render error releases the partial MP4 before the operation completes")
+    func failedRenderCleanup() async throws {
+        let partials = SavedFiles()
+        let steps = ExportSteps(
+            render: { _ in
+                let file = ExportedVideo()
+                defer { withExtendedLifetime(file) {} }
+
+                try Data([1]).write(to: file.url)
+                await partials.record(file.url)
+                #expect(FileManager.default.fileExists(atPath: file.url.path(percentEncoded: false)))
+                throw VideoExportError.unsupportedExport
+            },
+            write: { _ in Issue.record("A partial render reached Photos") }
+        )
+        let model = VideoExportViewModel(exporter: steps, library: steps)
+        let operation = try #require(model.start(video: video, preview: preview))
+        await operation.wait()
+
+        #expect(model.state == .failed)
+        let urls = await partials.urls
+        let url = try #require(urls.first)
+        #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
+    }
+
+    @Test("A failed Photos write releases the MP4 without requiring a retry")
+    func failedSaveCleanup() async throws {
+        let attempts = SavedFiles()
+        let steps = ExportSteps(
+            render: { _ in
+                let file = ExportedVideo()
+                try Data([2]).write(to: file.url)
+                return file
+            },
+            write: { file in
+                await attempts.record(file.url)
+                #expect(FileManager.default.fileExists(atPath: file.url.path(percentEncoded: false)))
+                throw CocoaError(.fileWriteOutOfSpace)
+            }
+        )
+        let model = VideoExportViewModel(exporter: steps, library: steps)
+        let operation = try #require(model.start(video: video, preview: preview))
+        await operation.wait()
+
+        #expect(model.state == .failed)
+        let urls = await attempts.urls
+        let url = try #require(urls.first)
+        #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
+    }
+
     @Test("Rendering errors do not reach Photos")
     func failedRender() async throws {
         let steps = ExportSteps(
