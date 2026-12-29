@@ -9,8 +9,49 @@ import Foundation
 import SwiftUI
 
 struct SubjectSelectionInstructions: View {
+
+    // MARK: - Properties
+
     let hasSelection: Bool
     let isAtEnd: Bool
+
+    // MARK: - Computed Properties
+
+    private var illustrationName: String {
+        if isAtEnd {
+            return "arrow.counterclockwise"
+        }
+
+        return hasSelection ? "arrow.right" : "hand.tap"
+    }
+
+    private var titleResource: LocalizedStringResource {
+        hasSelection
+            ? .subjectSelectionAdjustTitle
+            : .subjectSelectionChooseTitle
+    }
+
+    private var messageResource: LocalizedStringResource {
+        if isAtEnd {
+            return .subjectSelectionEndedMessage
+        }
+
+        return hasSelection
+            ? .subjectSelectionAdjustMessage
+            : .subjectSelectionChooseMessage
+    }
+
+    private var compactMessageResource: LocalizedStringResource {
+        if isAtEnd {
+            return .subjectSelectionEndedCompactMessage
+        }
+
+        return hasSelection
+            ? .subjectSelectionAdjustCompactMessage
+            : .subjectSelectionChooseCompactMessage
+    }
+
+    // MARK: - Body
 
     var body: some View {
         ViewThatFits(in: .vertical) {
@@ -43,7 +84,7 @@ struct SubjectSelectionInstructions: View {
         .padding(.bottom, Spacing.large)
     }
 
-    // MARK: - Illustration
+    // MARK: - Private Views
 
     private var illustration: some View {
         RoundedRectangle(cornerRadius: 4)
@@ -62,16 +103,6 @@ struct SubjectSelectionInstructions: View {
             .accessibilityHidden(true)
     }
 
-    private var illustrationName: String {
-        if isAtEnd {
-            return "arrow.counterclockwise"
-        }
-
-        return hasSelection ? "arrow.right" : "hand.tap"
-    }
-
-    // MARK: - Content
-
     private var title: some View {
         Text(titleResource)
             .font(.title2.bold())
@@ -89,6 +120,8 @@ struct SubjectSelectionInstructions: View {
             .accessibilityLabel(Text(messageResource))
     }
 
+    // MARK: - Private Methods
+
     private func instructionText(
         _ resource: LocalizedStringResource
     ) -> some View {
@@ -96,34 +129,6 @@ struct SubjectSelectionInstructions: View {
             .font(Typography.body)
             .foregroundStyle(Color(.textSecondary))
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    // MARK: - Localization
-
-    private var titleResource: LocalizedStringResource {
-        hasSelection
-            ? .subjectSelectionAdjustTitle
-            : .subjectSelectionChooseTitle
-    }
-
-    private var messageResource: LocalizedStringResource {
-        if isAtEnd {
-            return .subjectSelectionEndedMessage
-        }
-
-        return hasSelection
-            ? .subjectSelectionAdjustMessage
-            : .subjectSelectionChooseMessage
-    }
-
-    private var compactMessageResource: LocalizedStringResource {
-        if isAtEnd {
-            return .subjectSelectionEndedCompactMessage
-        }
-
-        return hasSelection
-            ? .subjectSelectionAdjustCompactMessage
-            : .subjectSelectionChooseCompactMessage
     }
 }
 

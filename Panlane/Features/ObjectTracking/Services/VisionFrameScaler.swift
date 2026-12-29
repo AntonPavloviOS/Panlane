@@ -13,20 +13,29 @@ import VideoToolbox
 /// One transfer session per tracking pass. Scaling both axes by two keeps boxes
 /// normalized in the same coordinate space. Vision still applies the orientation.
 nonisolated final class VisionFrameScaler: Sendable {
+
+    // MARK: - Nested Types
+
     nonisolated struct Failure: Error {}
+
+    // MARK: - Static Properties
 
     private static let events = OSSignposter(
         subsystem: Bundle.main.bundleIdentifier ?? "Panlane",
         category: "PanlaneVision"
     )
 
+    // MARK: - Private Properties
+
     private let width: Int
     private let height: Int
     private let transfer: OSAllocatedUnfairLock<Transfer>
 
+    // MARK: - Initialization
+
     init?(naturalSize: CGSize) throws {
         guard naturalSize == CGSize(width: 3840, height: 2160) ||
-                naturalSize == CGSize(width: 2160, height: 3840) else {
+            naturalSize == CGSize(width: 2160, height: 3840) else {
             return nil
         }
 
@@ -40,6 +49,8 @@ nonisolated final class VisionFrameScaler: Sendable {
             )
         )
     }
+
+    // MARK: - Methods
 
     /// Never switch dimensions inside a stateful Vision request. Only a transfer
     /// failure can restart the reader and tracker once at the original resolution.
@@ -64,7 +75,7 @@ nonisolated final class VisionFrameScaler: Sendable {
         guard CVPixelBufferGetWidth(source) == width,
               CVPixelBufferGetHeight(source) == height,
               CVPixelBufferGetPixelFormatType(source) ==
-                kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange else {
+              kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange else {
             throw Failure()
         }
 
@@ -97,16 +108,21 @@ nonisolated final class VisionFrameScaler: Sendable {
 
 extension VisionFrameScaler {
     private nonisolated final class Transfer {
+
+        // MARK: - Properties
+
         let pool: CVPixelBufferPool
         let session: VTPixelTransferSession
         let limits = [kCVPixelBufferPoolAllocationThresholdKey as String: 3] as CFDictionary
+
+        // MARK: - Initialization
 
         init(width: Int, height: Int) throws {
             let attributes: [String: Any] = [
                 kCVPixelBufferWidthKey as String: width,
                 kCVPixelBufferHeightKey as String: height,
                 kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
-                kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()
+                kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
             ]
             var pool: CVPixelBufferPool?
             var session: VTPixelTransferSession?

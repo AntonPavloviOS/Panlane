@@ -12,6 +12,7 @@ import Foundation
 import PhotosUI
 import SwiftUI
 import Testing
+
 @testable import Panlane
 
 @MainActor
@@ -264,6 +265,8 @@ private extension VideoImportViewModel.State {
 @MainActor
 extension VideoImportViewModelTests {
 
+    // MARK: - Tests
+
     @Test("Retry imports the same video after a temporary failure")
     func retryImportsSameVideo() async throws {
         let context = try await makeRetryableFailure()
@@ -290,7 +293,7 @@ extension VideoImportViewModelTests {
             .missingVideoTrack,
             .videoNotPlayable,
             .invalidDuration,
-            .invalidDimensions
+            .invalidDimensions,
         ]
     )
     func retryUnavailableForInvalidVideo(
@@ -380,7 +383,7 @@ extension VideoImportViewModelTests {
             (
                 AVError.Code.fileFailedToParse,
                 VideoImportError.videoNotPlayable
-            )
+            ),
         ]
     )
     func permanentAVErrorsDisableRetry(
@@ -437,11 +440,15 @@ extension VideoImportViewModelTests {
         #expect(viewModel.canRetry)
     }
 
+    // MARK: - Nested Types
+
     private struct RetryContext {
         let viewModel: VideoImportViewModel
         let service: RetryVideoImportService
         let item: PhotosPickerItem
     }
+
+    // MARK: - Private Methods
 
     private func makeRetryableFailure() async throws -> RetryContext {
         let service = RetryVideoImportService(

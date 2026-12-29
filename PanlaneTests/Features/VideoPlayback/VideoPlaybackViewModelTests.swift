@@ -10,6 +10,7 @@ import CoreGraphics
 import CoreMedia
 import Foundation
 import Testing
+
 @testable import Panlane
 
 @MainActor
@@ -425,7 +426,7 @@ extension VideoPlaybackViewModelTests {
             CMTime.indefinite,
             CMTime.positiveInfinity,
             CMTime.negativeInfinity,
-            CMTime(value: -1, timescale: 600)
+            CMTime(value: -1, timescale: 600),
         ]
     )
     func rejectsInvalidSelectionTime(

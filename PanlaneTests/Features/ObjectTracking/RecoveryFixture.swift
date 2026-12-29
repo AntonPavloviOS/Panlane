@@ -14,6 +14,9 @@ import Testing
 
 // The video ends at 8 s. The ninth second contains only audio.
 nonisolated enum RecoveryFixture {
+
+    // MARK: - Static Properties
+
     static let videoEnd = time(8000)
     static let video = ImportedVideo(
         source: .sample(URL(fileURLWithPath: "/recovery.mp4")),
@@ -22,6 +25,8 @@ nonisolated enum RecoveryFixture {
         preferredTransform: .identity,
         nominalFrameRate: 25
     )
+
+    // MARK: - Methods
 
     static func time(_ milliseconds: Int64) -> CMTime {
         CMTime(value: milliseconds, timescale: 1000)

@@ -9,13 +9,20 @@ import Foundation
 import SwiftUI
 
 struct SubjectSelectionOverlay: View {
+
+    // MARK: - Properties
+
     let mapper: VideoCoordinateMapper
 
     @Binding var selection: SubjectSelection?
 
     let onSelect: (CGRect) -> Void
 
+    // MARK: - Private Properties
+
     @GestureState private var dragPreview: SubjectSelection?
+
+    // MARK: - Computed Properties
 
     private var normalizedMinimumBoxSize: CGSize {
         let rect = mapper.videoRect

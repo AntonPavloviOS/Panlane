@@ -13,8 +13,13 @@ import Testing
 
 @Suite("Adaptive camera motion")
 struct AdaptiveCameraMotionTests {
+
+    // MARK: - Private Properties
+
     // Fraction of a 16:9 source covered by a 9:16 crop along the moving axis.
     private let extent: CGFloat = 81.0 / 256.0
+
+    // MARK: - Tests
 
     @Test("Keeps a sudden sprint in frame in either direction", arguments: [24, 25, 30, 60, 120])
     func sprint(fps: Int) throws {
@@ -115,6 +120,8 @@ struct AdaptiveCameraMotionTests {
             #expect(abs(crop.midX - 0.3) < 0.000001)
         }
     }
+
+    // MARK: - Private Methods
 
     private func makePath(
         _ points: [(Int, CGFloat)],

@@ -15,7 +15,11 @@ import Testing
 @Suite("HEVC settings for manual 720p exports")
 struct HDVideoEncoderTests {
 
+    // MARK: - Private Properties
+
     private let portrait = CGSize(width: 720, height: 1280)
+
+    // MARK: - Tests
 
     @Test("Choose the video bitrate without changing source timestamps")
     func compressionSettings() throws {
@@ -27,7 +31,7 @@ struct HDVideoEncoderTests {
             (30.1, 5_000_000),
             (50, 5_000_000),
             (59.97, 5_000_000),
-            (60, 5_000_000)
+            (60, 5_000_000),
         ]
 
         for (rate, bitrate) in cases {
@@ -76,6 +80,8 @@ struct HDVideoEncoderTests {
         #expect(!eligible(size: CGSize(width: 1280, height: 720)))
         #expect(!eligible(size: CGSize(width: 1080, height: 1920)))
     }
+
+    // MARK: - Private Methods
 
     @available(iOS 26.0, *)
     private func eligible(

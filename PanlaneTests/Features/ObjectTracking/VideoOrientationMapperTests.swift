@@ -14,6 +14,8 @@ import Testing
 @Suite("Video orientation")
 struct VideoOrientationMapperTests {
 
+    // MARK: - Tests
+
     @Test("Maps quarter turns")
     func rotations() {
         #expect(orientation(1, 0, 0, 1) == .up)
@@ -52,6 +54,8 @@ struct VideoOrientationMapperTests {
         #expect(orientation(1, 0, 1, 0) == nil)
         #expect(orientation(.nan, 0, 0, 1) == nil)
     }
+
+    // MARK: - Private Methods
 
     private func orientation(
         // swiftlint:disable:next identifier_name

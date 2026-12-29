@@ -13,7 +13,12 @@ import Testing
 
 @Suite("Recovered camera path")
 struct RecoveredReframingTests {
+
+    // MARK: - Nested Types
+
     private typealias Fixture = RecoveryFixture
+
+    // MARK: - Tests
 
     @Test("Recovery preserves the first pass and holds before a smooth transition")
     func longGap() throws {
@@ -47,7 +52,7 @@ struct RecoveredReframingTests {
         var velocity: CGFloat = 0
         var peakSpeed: CGFloat = 0
         var peakAcceleration: CGFloat = 0
-        for tick in 1..<960 {
+        for tick in 1 ..< 960 {
             let time = CMTime(value: Int64(tick), timescale: 120)
             let crop = try #require(motion.normalizedCropRect(at: time))
             let speed = (crop.minX - previous.minX) * 120 / crop.width
@@ -105,6 +110,8 @@ struct RecoveredReframingTests {
         #expect(cursor == Fixture.videoEnd)
         #expect(movedRight && movedLeft)
     }
+
+    // MARK: - Private Methods
 
     private func path(_ tracking: TrackingTimeline) throws -> ReframingTimeline {
         let geometry = try #require(ReframingGeometry(displaySize: Fixture.video.displaySize))

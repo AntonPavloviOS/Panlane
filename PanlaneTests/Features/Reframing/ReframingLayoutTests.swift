@@ -15,9 +15,13 @@ import Testing
 @Suite("Side-by-side crop comparison")
 struct ReframingLayoutTests {
 
+    // MARK: - Private Properties
+
     private let source = CGSize(width: 1920, height: 1080)
     private let bounds = CGSize(width: 368, height: 340)
     private let pane = CGSize(width: 180, height: 320)
+
+    // MARK: - Tests
 
     @Test("Library videos open in 9:16 and only the reframed result can be exported")
     func libraryPreview() throws {
@@ -76,7 +80,7 @@ struct ReframingLayoutTests {
             ReframingLayout(),
             ReframingLayout(mode: .original, preview: preview),
             ReframingLayout(mode: .compare),
-            ReframingLayout(mode: .reframed)
+            ReframingLayout(mode: .reframed),
         ]
         for layout in layouts {
             let frames = layout.frames(at: .zero, in: source, spacing: 8)
@@ -174,7 +178,7 @@ struct ReframingLayoutTests {
             CGSize.zero,
             CGSize(width: 8, height: 100),
             CGSize(width: 60, height: -1),
-            CGSize(width: CGFloat.nan, height: 50)
+            CGSize(width: CGFloat.nan, height: 50),
         ]
         for size in sizes {
             let frames = layout.frames(at: .zero, in: size, spacing: 8)

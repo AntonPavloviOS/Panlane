@@ -8,6 +8,26 @@
 import SwiftUI
 
 enum Typography {
+
+    // MARK: - Nested Types
+
+    struct DisplayTitle: ViewModifier {
+
+        // MARK: - Private Properties
+
+        @ScaledMetric(relativeTo: .largeTitle)
+        private var size: CGFloat = 40
+
+        // MARK: - Methods
+
+        func body(content: Content) -> some View {
+            content
+                .font(.system(size: size, weight: .bold))
+        }
+    }
+
+    // MARK: - Static Properties
+
     static let hero: Font = .largeTitle.bold()
     static let screenTitle: Font = .title3.weight(.semibold)
     static let sectionTitle: Font = .title2.bold()
@@ -15,17 +35,9 @@ enum Typography {
     static let button: Font = .headline
     static let caption: Font = .footnote
     static let timecode: Font = .footnote.monospacedDigit()
-
-    struct DisplayTitle: ViewModifier {
-        @ScaledMetric(relativeTo: .largeTitle)
-        private var size: CGFloat = 40
-
-        func body(content: Content) -> some View {
-            content
-                .font(.system(size: size, weight: .bold))
-        }
-    }
 }
+
+// MARK: - Previews
 
 #Preview("Typography") {
     ScrollView {

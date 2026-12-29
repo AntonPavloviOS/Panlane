@@ -8,8 +8,13 @@
 import Foundation
 
 nonisolated enum VideoFileTransfer {
+
+    // MARK: - Nested Types
+
     typealias Output = Result<TemporaryVideoFile?, any Error>
     typealias Completion = @Sendable (Output) -> Void
+
+    // MARK: - Methods
 
     static func load(
         _ start: @Sendable (@escaping Completion) -> Progress

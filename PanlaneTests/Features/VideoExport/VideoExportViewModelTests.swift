@@ -14,14 +14,20 @@ import Testing
 @Suite("Save a vertical video", .timeLimit(.minutes(1)))
 struct VideoExportViewModelTests {
 
+    // MARK: - Private Properties
+
     private let video: ImportedVideo
     private let preview: ReframingPreview
+
+    // MARK: - Initialization
 
     init() throws {
         let source = ExportFixture.video()
         video = source
         preview = try ExportFixture.preview(for: source)
     }
+
+    // MARK: - Tests
 
     @Test("Success reports the finished file size and the quality selected at launch")
     func savedDetails() async throws {
@@ -174,7 +180,12 @@ struct VideoExportViewModelTests {
 }
 
 private actor SavedFiles {
+
+    // MARK: - Properties
+
     private(set) var urls: [URL] = []
+
+    // MARK: - Methods
 
     func record(_ url: URL) {
         urls.append(url)
@@ -183,11 +194,16 @@ private actor SavedFiles {
 
 private nonisolated struct ExportSteps: VideoExporting, VideoSaving {
 
+    // MARK: - Properties
+
     var allowed = true
     var render: @Sendable (VideoExportQuality) async throws -> ExportedVideo = { _ in
         ExportedVideo()
     }
+
     var write: @Sendable (ExportedVideo) async throws -> Void = { _ in }
+
+    // MARK: - Methods
 
     @concurrent
     func requestAccess() async throws -> Bool {

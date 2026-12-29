@@ -75,7 +75,7 @@ struct VisionObservationMapperTests {
         arguments: [
             CGRect(x: 0, y: 0, width: 1, height: 1),
             CGRect(x: 0, y: 0, width: 0.25, height: 0.125),
-            CGRect(x: 0.75, y: 0.5, width: 0.25, height: 0.5)
+            CGRect(x: 0.75, y: 0.5, width: 0.25, height: 0.5),
         ]
     )
     func preservesRectangleAfterRoundTrip(

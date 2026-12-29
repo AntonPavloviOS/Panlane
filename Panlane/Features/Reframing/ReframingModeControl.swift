@@ -10,12 +10,25 @@ import UIKit
 
 /// A tap returns to the last crop. Its active segment also opens the format menu.
 struct ReframingModeControl: View {
+
+    // MARK: - Properties
+
     @Binding var mode: ReframingLayout.Mode
     @Binding var aspectRatio: ReframingAspectRatio
     let allowsComparison: Bool
 
+    // MARK: - Private Properties
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    // MARK: - Computed Properties
+
+    private var selectionColor: Color {
+        colorScheme == .dark ? Color(uiColor: .systemGray3) : .white
+    }
+
+    // MARK: - Body
 
     var body: some View {
         let stack = typeSize.isAccessibilitySize
@@ -44,23 +57,7 @@ struct ReframingModeControl: View {
         .accessibilityLabel(Text(.reframingPreviewMode))
     }
 
-    private var selectionColor: Color {
-        colorScheme == .dark ? Color(uiColor: .systemGray3) : .white
-    }
-
-    private func segment(_ value: ReframingLayout.Mode, title: Text) -> some View {
-        Button {
-            mode = value
-        } label: {
-            title
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 44 : 36)
-                .background(mode == value ? selectionColor : Color.clear, in: Capsule())
-                .contentShape(Rectangle())
-        }
-        .accessibilityAddTraits(mode == value ? .isSelected : [])
-    }
+    // MARK: - Private Views
 
     private var formatMenu: some View {
         Menu {
@@ -89,5 +86,21 @@ struct ReframingModeControl: View {
         .accessibilityLabel(Text(.reframingPreviewFormat))
         .accessibilityValue(Text(verbatim: aspectRatio.label))
         .accessibilityAddTraits(.isSelected)
+    }
+
+    // MARK: - Private Methods
+
+    private func segment(_ value: ReframingLayout.Mode, title: Text) -> some View {
+        Button {
+            mode = value
+        } label: {
+            title
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 44 : 36)
+                .background(mode == value ? selectionColor : Color.clear, in: Capsule())
+                .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(mode == value ? .isSelected : [])
     }
 }

@@ -70,7 +70,7 @@ struct ReframingGeometryTests {
         arguments: [
             CGSize(width: 4096, height: 2160),
             CGSize(width: 1080, height: 1080),
-            CGSize(width: 2160, height: 4096)
+            CGSize(width: 2160, height: 4096),
         ]
     )
     func edges(size: CGSize) throws {
@@ -95,7 +95,7 @@ struct ReframingGeometryTests {
             CGSize(width: -1, height: 1080),
             CGSize(width: 1920, height: 0),
             CGSize(width: CGFloat.nan, height: 1080),
-            CGSize(width: 1920, height: CGFloat.infinity)
+            CGSize(width: 1920, height: CGFloat.infinity),
         ]
     )
     func invalidSize(size: CGSize) {

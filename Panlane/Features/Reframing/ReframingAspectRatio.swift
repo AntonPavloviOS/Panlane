@@ -9,9 +9,14 @@ import CoreGraphics
 
 /// Reduced integer proportions, independent of the source orientation and export resolution.
 nonisolated enum ReframingAspectRatio: CaseIterable, Hashable, Sendable {
+
+    // MARK: - Cases
+
     case nineBySixteen
     case fourByFive
     case square
+
+    // MARK: - Computed Properties
 
     var size: CGSize {
         switch self {
@@ -24,6 +29,8 @@ nonisolated enum ReframingAspectRatio: CaseIterable, Hashable, Sendable {
     var label: String {
         "\(Int(size.width)):\(Int(size.height))"
     }
+
+    // MARK: - Methods
 
     func matches(_ dimensions: CGSize) -> Bool {
         dimensions.width * size.height == dimensions.height * size.width

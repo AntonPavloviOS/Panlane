@@ -10,7 +10,11 @@ import CoreGraphics
 /// The largest crop of the selected shape inside the display-oriented video.
 nonisolated struct ReframingGeometry: Sendable {
 
+    // MARK: - Properties
+
     let normalizedCropSize: CGSize
+
+    // MARK: - Initialization
 
     init?(displaySize: CGSize, aspectRatio: ReframingAspectRatio = .nineBySixteen) {
         guard displaySize.width > 0, displaySize.height > 0 else {
@@ -28,6 +32,8 @@ nonisolated struct ReframingGeometry: Sendable {
             height: min(1, sourceAspect / targetAspect)
         )
     }
+
+    // MARK: - Methods
 
     /// Both rectangles use normalized coordinates with a top-left origin.
     /// A missing observation has no target position.

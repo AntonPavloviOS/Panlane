@@ -14,11 +14,13 @@ import Testing
 @Suite("Smooth reframing")
 struct ReframingTimelineTests {
 
+    // MARK: - Tests
+
     @Test("Ignores jitter but follows sustained movement")
     func deadZone() throws {
         let path = try makePath([
             (0, 0.5), (100, 0.51), (250, 0.49), (400, 0.5),
-            (800, 0.7), (1200, 0.7)
+            (800, 0.7), (1200, 0.7),
         ])
 
         for tick in stride(from: 0, through: 300, by: 10) {
@@ -32,7 +34,7 @@ struct ReframingTimelineTests {
 
     @Test("Uses elapsed time across frame rates", arguments: [24, 25, 30, 60])
     func frameRates(fps: Int) throws {
-        let points: [(Int, CGFloat)] = (0...(2 * fps)).map { frame in
+        let points: [(Int, CGFloat)] = (0 ... (2 * fps)).map { frame in
             let seconds = CGFloat(frame) / CGFloat(fps)
             return (frame * 600 / fps, 0.3 + 0.2 * seconds)
         }
@@ -48,7 +50,7 @@ struct ReframingTimelineTests {
     @Test("Bounds speed and acceleration through a sudden reversal")
     func reversal() throws {
         let points = stride(from: 0, through: 1200, by: 20).map { tick in
-            (tick, (60..<600).contains(tick) ? CGFloat(0.95) : CGFloat(0.05))
+            (tick, (60 ..< 600).contains(tick) ? CGFloat(0.95) : CGFloat(0.05))
         }
         let path = try makePath(points)
         var previous = try #require(path.normalizedCropRect(at: .zero))

@@ -13,7 +13,12 @@ import Synchronization
 /// The reader prepares a frame before the tracking actor consumes it. Only request
 /// a small copy when the next frame will be used for appearance analysis.
 nonisolated final class AppearanceSampler: Sendable {
+
+    // MARK: - Private Properties
+
     private let requested = Mutex(true)
+
+    // MARK: - Methods
 
     func requestNext() {
         requested.withLock { $0 = true }
@@ -30,10 +35,18 @@ nonisolated final class AppearanceSampler: Sendable {
 
 /// Compact YCbCr samples in encoded coordinates. No decoder buffer escapes its read lock.
 nonisolated struct AppearanceFrame: Sendable {
+
+    // MARK: - Nested Types
+
     nonisolated struct Pixel: Sendable {
+
+        // MARK: - Properties
+
         let luma: UInt8
         let blue: UInt8
         let red: UInt8
+
+        // MARK: - Methods
 
         func difference(from other: Self) -> Int {
             abs(Int(luma) - Int(other.luma)) + abs(Int(blue) - Int(other.blue)) +
@@ -50,13 +63,17 @@ nonisolated struct AppearanceFrame: Sendable {
         }
     }
 
+    // MARK: - Properties
+
     let width: Int
     let height: Int
     let pixels: [Pixel]
     let orientation: CGImagePropertyOrientation
 
+    // MARK: - Initialization
+
     init?(width: Int, height: Int, pixels: [Pixel], orientation: CGImagePropertyOrientation = .up) {
-        guard (1...256).contains(width), (1...256).contains(height),
+        guard (1 ... 256).contains(width), (1 ... 256).contains(height),
               pixels.count == width * height else { return nil }
 
         self.width = width
@@ -68,9 +85,9 @@ nonisolated struct AppearanceFrame: Sendable {
     init?(buffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) {
         let format = CVPixelBufferGetPixelFormatType(buffer)
         guard format == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange ||
-                format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
-              CVPixelBufferGetPlaneCount(buffer) == 2,
-              CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else { return nil }
+            format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+            CVPixelBufferGetPlaneCount(buffer) == 2,
+            CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else { return nil }
         defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
 
         guard let plane = CVPixelBufferGetBaseAddressOfPlane(buffer, 0),
@@ -90,9 +107,9 @@ nonisolated struct AppearanceFrame: Sendable {
         let color = chroma.assumingMemoryBound(to: UInt8.self)
         var samples: [Pixel] = []
         samples.reserveCapacity(width * height)
-        for row in 0..<height {
+        for row in 0 ..< height {
             let srcY = (2 * row + 1) * rows / (2 * height)
-            for column in 0..<width {
+            for column in 0 ..< width {
                 let srcX = (2 * column + 1) * columns / (2 * width)
                 let offset = 2 * (srcY * pitch + srcX)
                 let tone = Int(luminance[offset]) + Int(luminance[offset + 1]) +
@@ -104,29 +121,7 @@ nonisolated struct AppearanceFrame: Sendable {
         self.init(width: width, height: height, pixels: samples, orientation: orientation)
     }
 
-    private static func smooth(_ input: [Pixel], width: Int, height: Int) -> [Pixel] {
-        var vertical = input
-        for row in 0..<height {
-            let above = max(0, row - 1) * width
-            let below = min(height - 1, row + 1) * width
-            for column in 0..<width {
-                let index = row * width + column
-                vertical[index] = input[index].smoothed(input[above + column], input[below + column])
-            }
-        }
-
-        var output = vertical
-        for row in 0..<height {
-            let first = row * width
-            let last = first + width - 1
-            for index in first...last {
-                let left = vertical[max(first, index - 1)]
-                let right = vertical[min(last, index + 1)]
-                output[index] = vertical[index].smoothed(left, right)
-            }
-        }
-        return output
-    }
+    // MARK: - Methods
 
     // Vision reports oriented boxes in the app's top-left coordinate system.
     func encodedRect(_ rect: CGRect) -> CGRect {
@@ -139,6 +134,32 @@ nonisolated struct AppearanceFrame: Sendable {
 
     func displayRect(_ rect: CGRect) -> CGRect {
         Self.map(rect, to: orientation)
+    }
+
+    // MARK: - Private Methods
+
+    private static func smooth(_ input: [Pixel], width: Int, height: Int) -> [Pixel] {
+        var vertical = input
+        for row in 0 ..< height {
+            let above = max(0, row - 1) * width
+            let below = min(height - 1, row + 1) * width
+            for column in 0 ..< width {
+                let index = row * width + column
+                vertical[index] = input[index].smoothed(input[above + column], input[below + column])
+            }
+        }
+
+        var output = vertical
+        for row in 0 ..< height {
+            let first = row * width
+            let last = first + width - 1
+            for index in first ... last {
+                let left = vertical[max(first, index - 1)]
+                let right = vertical[min(last, index + 1)]
+                output[index] = vertical[index].smoothed(left, right)
+            }
+        }
+        return output
     }
 
     private static func map(_ rect: CGRect, to orientation: CGImagePropertyOrientation) -> CGRect {

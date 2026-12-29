@@ -139,8 +139,8 @@ nonisolated struct VideoImportService: VideoImporting {
 
     private func isValid(_ size: CGSize) -> Bool {
         size.width.isFinite &&
-        size.height.isFinite &&
-        size.width > 0 &&
-        size.height > 0
+            size.height.isFinite &&
+            size.width > 0 &&
+            size.height > 0
     }
 }

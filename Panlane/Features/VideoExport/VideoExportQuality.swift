@@ -8,10 +8,15 @@
 import CoreGraphics
 
 nonisolated enum VideoExportQuality: CaseIterable, Hashable, Sendable {
+
+    // MARK: - Cases
+
     case automatic
     case hd720
     case fullHD
     case ultraHD
+
+    // MARK: - Methods
 
     /// Fit whole pairs of the reduced ratio so both dimensions are even.
     /// The display size already includes the source track's orientation.

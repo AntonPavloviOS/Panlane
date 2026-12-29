@@ -18,9 +18,13 @@ nonisolated protocol VideoSaving: Sendable {
 
 nonisolated struct PhotoLibraryVideoSaver: VideoSaving {
 
+    // MARK: - Nested Types
+
     enum ConfigurationError: Error {
         case missingUsageDescription
     }
+
+    // MARK: - Methods
 
     @concurrent
     func requestAccess() async throws -> Bool {

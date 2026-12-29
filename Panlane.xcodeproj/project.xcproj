@@ -17,6 +17,12 @@
       "version": {
         "version": "0.65.1",
       },
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/nicklockwood/SwiftFormat",
+      "version": {
+        "version": "0.64.8",
+      },
     },
   ],
   "files": [

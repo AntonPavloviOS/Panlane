@@ -9,6 +9,7 @@ import CoreGraphics
 import CoreMedia
 import Foundation
 import Testing
+
 @testable import Panlane
 
 @Suite("Imported Video")
@@ -52,7 +53,7 @@ struct ImportedVideoTests {
                 a: 0, b: -1,
                 c: 1, d: 0,
                 tx: 0, ty: 3840
-            )
+            ),
         ]
     )
     func quarterTurnSwapsDimensions(

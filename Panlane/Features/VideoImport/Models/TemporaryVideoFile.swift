@@ -15,6 +15,8 @@ nonisolated final class TemporaryVideoFile: Transferable {
 
     let url: URL
 
+    // MARK: - Private Properties
+
     private let directoryURL: URL
 
     // MARK: - Lifecycle

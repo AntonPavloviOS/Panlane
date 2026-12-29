@@ -11,6 +11,8 @@ import CoreMedia
 /// A single playback timestamp drives the whole preview, including both comparison panes.
 nonisolated struct ReframingLayout: Sendable {
 
+    // MARK: - Nested Types
+
     enum Mode: Hashable, Sendable {
         case original
         case reframed
@@ -18,8 +20,17 @@ nonisolated struct ReframingLayout: Sendable {
     }
 
     enum Context: Equatable, Sendable {
+
+        // MARK: - Cases
+
         case library
         case demo
+
+        // MARK: - Computed Properties
+
+        var allowsComparison: Bool { self == .demo }
+
+        // MARK: - Initialization
 
         init(source: ImportedVideo.Source) {
             switch source {
@@ -30,7 +41,7 @@ nonisolated struct ReframingLayout: Sendable {
             }
         }
 
-        var allowsComparison: Bool { self == .demo }
+        // MARK: - Methods
 
         func layout(for selection: Mode?, preview: ReframingPreview?) -> ReframingLayout {
             let mode: Mode
@@ -56,13 +67,19 @@ nonisolated struct ReframingLayout: Sendable {
         let center: CGRect?
     }
 
+    // MARK: - Properties
+
     let mode: Mode
     let preview: ReframingPreview?
+
+    // MARK: - Initialization
 
     init(mode: Mode = .original, preview: ReframingPreview? = nil) {
         self.mode = preview == nil ? .original : mode
         self.preview = mode == .original ? nil : preview
     }
+
+    // MARK: - Methods
 
     func aspectSize(for source: CGSize) -> CGSize {
         guard let aspect = preview?.aspectRatio.size else { return source }

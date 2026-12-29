@@ -14,6 +14,8 @@ import Testing
 @Suite("Tracking timeline")
 struct TrackingTimelineTests {
 
+    // MARK: - Private Properties
+
     private let initial = CGRect(
         x: 0.1,
         y: 0.2,

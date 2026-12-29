@@ -7,13 +7,15 @@
 
 import CoreGraphics
 import CoreMedia
+import ImageIO
+import Vision
 #if targetEnvironment(simulator)
 import CoreML
 #endif
-import ImageIO
-import Vision
 
 nonisolated struct ObjectTrackingService: ObjectTracking {
+
+    // MARK: - Methods
 
     @concurrent
     func trackForward(
@@ -42,6 +44,8 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             try await readTimeline(in: video, from: selection, orientation: orientation, scaler: scaler)
         }
     }
+
+    // MARK: - Private Methods
 
     private func readTimeline(
         in video: ImportedVideo,
@@ -90,8 +94,12 @@ private nonisolated struct TrackingInput: Sendable {
 
 private actor TrackingSession {
 
+    // MARK: - Private Properties
+
     private var request: TrackObjectRequest
     private var tracking: AutomaticTracking
+
+    // MARK: - Initialization
 
     init(selection: SubjectSelection, duration: CMTime) throws {
         let initial = try Self.makeRequest(for: selection)
@@ -102,6 +110,36 @@ private actor TrackingSession {
             warmupFrames: max(1, Int(initial.minimumLatencyFrameCount))
         )
     }
+
+    // MARK: - Methods
+
+    func process(_ input: TrackingInput, at time: CMTime) async throws -> Bool {
+        switch try tracking.action(for: input.frame, at: time) {
+        case .skip:
+            return tracking.needsNextSample(after: time)
+        case .restart(let subject):
+            request = try Self.makeRequest(for: subject)
+        case .track:
+            break
+        }
+
+        try Task.checkCancellation()
+        let observation: DetectedObjectObservation? = try await input.handler.perform(request)
+        try Task.checkCancellation()
+        try tracking.append(
+            at: time,
+            rect: observation.map { VisionObservationMapper.normalizedVideoRect(from: $0) },
+            confidence: observation?.confidence ?? 0,
+            frame: input.frame
+        )
+        return tracking.needsNextSample(after: time)
+    }
+
+    func finish(at end: CMTime) throws -> TrackingTimeline {
+        try tracking.finish(at: end)
+    }
+
+    // MARK: - Private Methods
 
     private static func makeRequest(for selection: SubjectSelection) throws -> TrackObjectRequest {
         let request = TrackObjectRequest(
@@ -128,32 +166,6 @@ private actor TrackingSession {
         request.setComputeDevice(cpu, for: .main)
         #endif
         return request
-    }
-
-    func process(_ input: TrackingInput, at time: CMTime) async throws -> Bool {
-        switch try tracking.action(for: input.frame, at: time) {
-        case .skip:
-            return tracking.needsNextSample(after: time)
-        case .restart(let subject):
-            request = try Self.makeRequest(for: subject)
-        case .track:
-            break
-        }
-
-        try Task.checkCancellation()
-        let observation: DetectedObjectObservation? = try await input.handler.perform(request)
-        try Task.checkCancellation()
-        try tracking.append(
-            at: time,
-            rect: observation.map { VisionObservationMapper.normalizedVideoRect(from: $0) },
-            confidence: observation?.confidence ?? 0,
-            frame: input.frame
-        )
-        return tracking.needsNextSample(after: time)
-    }
-
-    func finish(at end: CMTime) throws -> TrackingTimeline {
-        try tracking.finish(at: end)
     }
 }
 
@@ -207,7 +219,7 @@ nonisolated struct ForwardTrackBuilder {
         }
 
         guard confidence.isFinite,
-              (0...1).contains(confidence) else {
+              (0 ... 1).contains(confidence) else {
             throw ObjectTrackingError.invalidObservation(
                 at: time
             )

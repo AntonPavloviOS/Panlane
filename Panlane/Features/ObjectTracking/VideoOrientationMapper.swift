@@ -10,6 +10,15 @@ import ImageIO
 
 nonisolated enum VideoOrientationMapper {
 
+    // MARK: - Nested Types
+
+    private enum Direction {
+        // swiftlint:disable:next identifier_name
+        case right, down, left, up
+    }
+
+    // MARK: - Methods
+
     static func orientation(
         for transform: CGAffineTransform
     ) -> CGImagePropertyOrientation? {
@@ -32,10 +41,7 @@ nonisolated enum VideoOrientationMapper {
         }
     }
 
-    private enum Direction {
-        // swiftlint:disable:next identifier_name
-        case right, down, left, up
-    }
+    // MARK: - Private Methods
 
     private static func direction(
         _ x: CGFloat,

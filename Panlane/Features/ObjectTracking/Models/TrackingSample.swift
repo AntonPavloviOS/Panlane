@@ -10,9 +10,13 @@ import CoreMedia
 
 nonisolated struct TrackingSample: Equatable, Sendable {
 
+    // MARK: - Properties
+
     let frameTime: CMTime
     let normalizedRect: CGRect
     let confidence: Float
+
+    // MARK: - Initialization
 
     init?(
         frameTime: CMTime,
@@ -27,7 +31,7 @@ nonisolated struct TrackingSample: Equatable, Sendable {
               normalizedRect.size.height > 0,
               bounds.contains(normalizedRect),
               confidence.isFinite,
-              (0...1).contains(confidence) else {
+              (0 ... 1).contains(confidence) else {
             return nil
         }
 

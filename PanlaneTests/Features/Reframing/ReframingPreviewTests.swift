@@ -15,7 +15,11 @@ import Testing
 @Suite("Reframing preview")
 struct ReframingPreviewTests {
 
+    // MARK: - Private Properties
+
     private let viewport = CGSize(width: 180, height: 320)
+
+    // MARK: - Tests
 
     @Test("Fills the vertical viewport at both source edges", arguments: [0.1, 0.5, 0.9])
     func landscape(center: Double) async throws {

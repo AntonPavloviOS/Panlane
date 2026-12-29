@@ -10,11 +10,17 @@ import SwiftUI
 
 struct VideoPlaybackContent<Overlay: View>: View {
 
+    // MARK: - Properties
+
     let model: VideoPlaybackViewModel
     let layout: ReframingLayout
     let makeOverlay: (VideoCoordinateMapper) -> Overlay
 
+    // MARK: - Private Properties
+
     @State private var videoRect: CGRect = .zero
+
+    // MARK: - Initialization
 
     init(
         model: VideoPlaybackViewModel,
@@ -25,6 +31,8 @@ struct VideoPlaybackContent<Overlay: View>: View {
         self.layout = layout
         self.makeOverlay = makeOverlay
     }
+
+    // MARK: - Body
 
     var body: some View {
         VStack(spacing: Spacing.small) {
@@ -59,8 +67,12 @@ struct VideoPlaybackContent<Overlay: View>: View {
 
 private struct PlaybackViewport: ViewModifier {
 
+    // MARK: - Properties
+
     let model: VideoPlaybackViewModel
     let layout: ReframingLayout
+
+    // MARK: - Methods
 
     func body(content: Content) -> some View {
         let playing = model.state == .playing
@@ -88,6 +100,8 @@ private struct PlaybackViewport: ViewModifier {
         .clipped()
         .aspectRatio(layout.aspectSize(for: model.video.displaySize), contentMode: .fit)
     }
+
+    // MARK: - Private Methods
 
     private func panes(_ content: Content, frames: ReframingLayout.Frames) -> some View {
         HStack(spacing: Spacing.small) {
@@ -127,8 +141,12 @@ private struct PlaybackViewport: ViewModifier {
 
 private struct CropPane: ViewModifier {
 
+    // MARK: - Properties
+
     let frame: CGRect
     let size: CGSize
+
+    // MARK: - Methods
 
     func body(content: Content) -> some View {
         content
@@ -143,7 +161,11 @@ private struct CropPane: ViewModifier {
 
 private struct PlaybackProgressView: View {
 
+    // MARK: - Private Properties
+
     @State private var isVisible = false
+
+    // MARK: - Body
 
     var body: some View {
         ProgressView()

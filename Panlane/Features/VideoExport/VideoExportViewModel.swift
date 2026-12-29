@@ -11,6 +11,8 @@ import Observation
 @Observable
 final class VideoExportViewModel {
 
+    // MARK: - Nested Types
+
     enum State: Equatable {
         case ready
         case requestingAccess
@@ -22,16 +24,33 @@ final class VideoExportViewModel {
     }
 
     nonisolated struct Operation: Sendable {
+
+        // MARK: - Private Properties
+
         fileprivate let task: Task<Void, Never>
+
+        // MARK: - Methods
 
         func wait() async {
             await task.value
         }
     }
 
+    // MARK: - Properties
+
     private(set) var state: State = .ready
 
     var quality: VideoExportQuality = .automatic
+
+    // MARK: - Private Properties
+
+    private let exporter: any VideoExporting
+    private let library: any VideoSaving
+
+    @ObservationIgnored
+    private var operation: Task<Void, Never>?
+
+    // MARK: - Computed Properties
 
     var hasSaved: Bool {
         if case .saved = state { return true }
@@ -46,11 +65,7 @@ final class VideoExportViewModel {
         canCancel || state == .saving
     }
 
-    private let exporter: any VideoExporting
-    private let library: any VideoSaving
-
-    @ObservationIgnored
-    private var operation: Task<Void, Never>?
+    // MARK: - Initialization
 
     init(
         exporter: any VideoExporting = VideoExportService(),
@@ -63,6 +78,8 @@ final class VideoExportViewModel {
     deinit {
         operation?.cancel()
     }
+
+    // MARK: - Methods
 
     @discardableResult
     func start(video: ImportedVideo, preview: ReframingPreview) -> Operation? {

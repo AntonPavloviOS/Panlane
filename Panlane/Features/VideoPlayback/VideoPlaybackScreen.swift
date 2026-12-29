@@ -9,15 +9,21 @@ import SwiftUI
 
 struct VideoPlaybackScreen: View {
 
+    // MARK: - Properties
+
     let video: ImportedVideo
 
     var onReframe: ((ImportedVideo, SubjectSelection) -> Void)?
+
+    // MARK: - Private Properties
 
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var viewModel: VideoPlaybackViewModel?
     @State private var tracking = ObjectTrackingViewModel()
     @State private var selection: SubjectSelection?
+
+    // MARK: - Computed Properties
 
     private var showsTracking: Bool {
         if case .idle = tracking.state {

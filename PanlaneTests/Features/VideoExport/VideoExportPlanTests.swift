@@ -14,7 +14,11 @@ import Testing
 @Suite("Vertical export geometry")
 struct VideoExportPlanTests {
 
+    // MARK: - Private Properties
+
     private let trackRange = CMTimeRange(start: .zero, end: ExportFixture.time(50))
+
+    // MARK: - Tests
 
     @Test("The export matches the displayed source frame for every supported orientation")
     func orientations() throws {
@@ -26,7 +30,7 @@ struct VideoExportPlanTests {
             .init(a: -1, b: 0, c: 0, d: 1, tx: 640, ty: 0),
             .init(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 360),
             .init(a: 0, b: 1, c: 1, d: 0, tx: 29, ty: -16),
-            .init(a: 0, b: -1, c: -1, d: 0, tx: -19, ty: 9)
+            .init(a: 0, b: -1, c: -1, d: 0, tx: -19, ty: 9),
         ]
 
         for transform in transforms {
@@ -105,7 +109,7 @@ struct VideoExportPlanTests {
             .invalid, .zero,
             CMTimeRange(start: .zero, end: ExportFixture.time(49)),
             CMTimeRange(start: .zero, end: video.duration),
-            CMTimeRange(start: ExportFixture.time(1), end: trackRange.end)
+            CMTimeRange(start: ExportFixture.time(1), end: trackRange.end),
         ]
 
         for interval in intervals {

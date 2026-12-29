@@ -8,7 +8,12 @@
 import SwiftUI
 
 struct CropFrameView: View {
+
+    // MARK: - Private Properties
+
     private let cornerLineWidth: CGFloat = 4
+
+    // MARK: - Body
 
     var body: some View {
         Rectangle()
@@ -40,12 +45,12 @@ private nonisolated struct CropCorners: Shape {
 
         let horizontal = [
             (rect.minX, length),
-            (rect.maxX, -length)
+            (rect.maxX, -length),
         ]
 
         let vertical = [
             (rect.minY, length),
-            (rect.maxY, -length)
+            (rect.maxY, -length),
         ]
 
         var path = Path()
@@ -55,7 +60,7 @@ private nonisolated struct CropCorners: Shape {
                 path.addLines([
                     CGPoint(x: x + dx, y: y),
                     CGPoint(x: x, y: y),
-                    CGPoint(x: x, y: y + dy)
+                    CGPoint(x: x, y: y + dy),
                 ])
             }
         }
@@ -63,6 +68,8 @@ private nonisolated struct CropCorners: Shape {
         return path
     }
 }
+
+// MARK: - Previews
 
 #Preview("Crop Frame") {
     Image(.homeHero)

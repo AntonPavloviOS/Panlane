@@ -13,6 +13,8 @@ nonisolated struct VideoCoordinateMapper: Sendable {
 
     let videoRect: CGRect
 
+    // MARK: - Static Properties
+
     private static let unitRect = CGRect(
         x: 0,
         y: 0,
@@ -126,12 +128,12 @@ nonisolated struct VideoCoordinateMapper: Sendable {
 
     private static func isValid(_ rect: CGRect) -> Bool {
         !rect.isNull &&
-        !rect.isInfinite &&
-        rect.origin.x.isFinite &&
-        rect.origin.y.isFinite &&
-        rect.size.width > 0 &&
-        rect.size.height > 0 &&
-        rect.maxX.isFinite &&
-        rect.maxY.isFinite
+            !rect.isInfinite &&
+            rect.origin.x.isFinite &&
+            rect.origin.y.isFinite &&
+            rect.size.width > 0 &&
+            rect.size.height > 0 &&
+            rect.maxX.isFinite &&
+            rect.maxY.isFinite
     }
 }

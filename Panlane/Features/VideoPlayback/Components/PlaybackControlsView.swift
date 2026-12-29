@@ -9,9 +9,16 @@ import Foundation
 import SwiftUI
 
 struct PlaybackControlsView: View {
-    let model: VideoPlaybackViewModel
+
+    // MARK: - Static Properties
 
     private static let minimumTimelineWidth: CGFloat = 112
+
+    // MARK: - Properties
+
+    let model: VideoPlaybackViewModel
+
+    // MARK: - Body
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -91,7 +98,7 @@ struct PlaybackControlsView: View {
     private var timeline: some View {
         Slider(
             value: playbackPosition,
-            in: 0...model.duration
+            in: 0 ... model.duration
         ) { isEditing in
             if isEditing {
                 model.beginScrubbing()
@@ -107,6 +114,8 @@ struct PlaybackControlsView: View {
             adjustPlaybackPosition(direction)
         }
     }
+
+    // MARK: - Computed Properties
 
     private var playbackPosition: Binding<Double> {
         Binding(
@@ -124,6 +133,8 @@ struct PlaybackControlsView: View {
             .accessibilityHidden(true)
     }
 
+    // MARK: - Computed Properties
+
     private var formattedTime: String {
         let total = model.duration.rounded(.up)
 
@@ -133,8 +144,8 @@ struct PlaybackControlsView: View {
 
         let pattern: Duration.TimeFormatStyle.Pattern =
             total >= 3600
-            ? .hourMinuteSecond
-            : .minuteSecond(padMinuteToLength: 2)
+                ? .hourMinuteSecond
+                : .minuteSecond(padMinuteToLength: 2)
 
         let elapsed = Duration.seconds(current)
             .formatted(.time(pattern: pattern))

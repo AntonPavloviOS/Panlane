@@ -7,17 +7,26 @@
 
 import PhotosUI
 import SwiftUI
+
 @testable import Panlane
 
 nonisolated struct ControlledVideoImportService: VideoImporting {
 
+    // MARK: - Nested Types
+
     typealias Response = CheckedContinuation<ImportedVideo, Never>
 
+    // MARK: - Private Properties
+
     private let channel = AsyncStream<Response>.makeStream()
+
+    // MARK: - Computed Properties
 
     var requests: AsyncStream<Response> {
         channel.stream
     }
+
+    // MARK: - Methods
 
     @concurrent
     func importVideo(

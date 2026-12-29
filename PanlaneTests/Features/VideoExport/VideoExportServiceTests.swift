@@ -16,6 +16,8 @@ import Testing
 @Suite("Vertical MP4 export", .serialized, .timeLimit(.minutes(2)))
 struct VideoExportServiceTests {
 
+    // MARK: - Tests
+
     @Test(
         "Renders the moving marker with or without a longer audio track",
         arguments: ["TrackingMarker", "ExportAudioTail"], [VideoExportQuality.hd720, .fullHD]
@@ -30,49 +32,6 @@ struct VideoExportServiceTests {
     )
     func widerCrops(ratio: ReframingAspectRatio) async throws {
         try await checkExport(name: "ExportAudioTail", quality: .hd720, ratio: ratio)
-    }
-
-    private func checkExport(name: String, quality: VideoExportQuality, ratio: ReframingAspectRatio) async throws {
-        let video = try await VideoImportService().importSample(
-            named: name,
-            withExtension: "mp4",
-            in: Bundle(for: ExportBundleToken.self)
-        )
-        let preview = try ExportFixture.preview(for: video, aspectRatio: ratio)
-        let file = try await VideoExportService().export(
-            video: video, preview: preview, quality: quality
-        )
-        defer { withExtendedLifetime(file) {} }
-
-        #expect(file.url != video.url)
-        #expect(file.url.pathExtension == "mp4")
-
-        let asset = AVURLAsset(url: file.url)
-        let duration = try await asset.load(.duration)
-        let tracks = try await asset.loadTracks(withMediaType: .video)
-        let track = try #require(tracks.first)
-        let (size, transform, rate) = try await track.load(
-            .naturalSize, .preferredTransform, .nominalFrameRate
-        )
-        let displayed = CGRect(origin: .zero, size: size).applying(transform).standardized
-        let expected = try #require(quality.renderSize(for: video.displaySize, aspectRatio: ratio))
-        #expect(displayed.size == expected)
-        #expect(abs(duration.seconds - 2) < 0.05)
-        #expect(abs(rate - 25) < 0.1)
-
-        let audio = try await asset.loadTracks(withMediaType: .audio)
-        if name == "ExportAudioTail" {
-            let sound = try #require(audio.first)
-            let (range, formats) = try await sound.load(.timeRange, .formatDescriptions)
-            let format = try #require(formats.first)
-            #expect(CMFormatDescriptionGetMediaSubType(format) == kAudioFormatMPEG4AAC)
-            #expect(abs(range.start.seconds) < 0.05)
-            #expect(abs(range.duration.seconds - 2) < 0.05)
-        } else {
-            #expect(audio.isEmpty)
-        }
-
-        try await Self.checkMarker(in: file.url, ratio: ratio)
     }
 
     @Test(
@@ -189,6 +148,51 @@ struct VideoExportServiceTests {
         #expect(FileManager.default.fileExists(atPath: other.url.path(percentEncoded: false)))
     }
 
+    // MARK: - Private Methods
+
+    private func checkExport(name: String, quality: VideoExportQuality, ratio: ReframingAspectRatio) async throws {
+        let video = try await VideoImportService().importSample(
+            named: name,
+            withExtension: "mp4",
+            in: Bundle(for: ExportBundleToken.self)
+        )
+        let preview = try ExportFixture.preview(for: video, aspectRatio: ratio)
+        let file = try await VideoExportService().export(
+            video: video, preview: preview, quality: quality
+        )
+        defer { withExtendedLifetime(file) {} }
+
+        #expect(file.url != video.url)
+        #expect(file.url.pathExtension == "mp4")
+
+        let asset = AVURLAsset(url: file.url)
+        let duration = try await asset.load(.duration)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try #require(tracks.first)
+        let (size, transform, rate) = try await track.load(
+            .naturalSize, .preferredTransform, .nominalFrameRate
+        )
+        let displayed = CGRect(origin: .zero, size: size).applying(transform).standardized
+        let expected = try #require(quality.renderSize(for: video.displaySize, aspectRatio: ratio))
+        #expect(displayed.size == expected)
+        #expect(abs(duration.seconds - 2) < 0.05)
+        #expect(abs(rate - 25) < 0.1)
+
+        let audio = try await asset.loadTracks(withMediaType: .audio)
+        if name == "ExportAudioTail" {
+            let sound = try #require(audio.first)
+            let (range, formats) = try await sound.load(.timeRange, .formatDescriptions)
+            let format = try #require(formats.first)
+            #expect(CMFormatDescriptionGetMediaSubType(format) == kAudioFormatMPEG4AAC)
+            #expect(abs(range.start.seconds) < 0.05)
+            #expect(abs(range.duration.seconds - 2) < 0.05)
+        } else {
+            #expect(audio.isEmpty)
+        }
+
+        try await Self.checkMarker(in: file.url, ratio: ratio)
+    }
+
     private func discardFile() throws -> URL {
         let output = ExportedVideo()
         try Data([2]).write(to: output.url)
@@ -200,9 +204,9 @@ struct VideoExportServiceTests {
         let asset = AVURLAsset(url: url)
         let preset = AVAssetExportPresetHEVCHighestQuality
         guard await AVAssetExportSession.compatibility(
-            ofExportPreset: preset, with: asset, outputFileType: .mp4
-        ), let session = AVAssetExportSession(asset: asset, presetName: preset),
-           session.supportedFileTypes.contains(.mp4) else {
+                  ofExportPreset: preset, with: asset, outputFileType: .mp4
+              ), let session = AVAssetExportSession(asset: asset, presetName: preset),
+              session.supportedFileTypes.contains(.mp4) else {
             return kCMVideoCodecType_H264
         }
         return kCMVideoCodecType_HEVC
@@ -243,9 +247,9 @@ struct VideoExportServiceTests {
         let pixels = data.assumingMemoryBound(to: UInt8.self)
         var count = 0
         var total = 0
-        for row in 0..<height {
+        for row in 0 ..< height {
             let offset = row * context.bytesPerRow
-            for column in 0..<width where pixels[offset + column] > 150 {
+            for column in 0 ..< width where pixels[offset + column] > 150 {
                 total += column
                 count += 1
             }

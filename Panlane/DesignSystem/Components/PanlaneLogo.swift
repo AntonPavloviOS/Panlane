@@ -8,8 +8,13 @@
 import SwiftUI
 
 struct PanlaneLogo: View {
+
+    // MARK: - Private Properties
+
     @ScaledMetric(relativeTo: .largeTitle)
     private var markSize: CGFloat = 44
+
+    // MARK: - Body
 
     var body: some View {
         HStack(spacing: Spacing.medium) {
@@ -42,32 +47,32 @@ private nonisolated struct PanlaneMark: Shape {
         path.addLines([
             point(8, 2),
             point(1, 2),
-            point(1, 9)
+            point(1, 9),
         ])
 
         // Top-right corner
         path.addLines([
             point(16, 2),
             point(23, 2),
-            point(23, 9)
+            point(23, 9),
         ])
 
         // Bottom-right corner
         path.addLines([
             point(23, 15),
             point(23, 22),
-            point(16, 22)
+            point(16, 22),
         ])
 
         // Road markings
         path.addLines([
             point(4, 22),
-            point(7, 17.5)
+            point(7, 17.5),
         ])
 
         path.addLines([
             point(9, 14.5),
-            point(14, 7)
+            point(14, 7),
         ])
 
         return path.strokedPath(
@@ -79,6 +84,8 @@ private nonisolated struct PanlaneMark: Shape {
         )
     }
 }
+
+// MARK: - Previews
 
 #Preview("Panlane Logo") {
     VStack(spacing: Spacing.xxxLarge) {

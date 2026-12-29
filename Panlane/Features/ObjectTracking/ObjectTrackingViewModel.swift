@@ -12,6 +12,8 @@ import Observation
 @Observable
 final class ObjectTrackingViewModel {
 
+    // MARK: - Nested Types
+
     enum State {
         case idle
         case analyzing
@@ -20,26 +22,41 @@ final class ObjectTrackingViewModel {
     }
 
     nonisolated struct TrackingOperation: Sendable {
+
+        // MARK: - Private Properties
+
         fileprivate let task: Task<Void, Never>
 
+        // MARK: - Computed Properties
+
         var isCancelled: Bool { task.isCancelled }
+
+        // MARK: - Methods
 
         func wait() async {
             await task.value
         }
     }
 
+    // MARK: - Properties
+
     private(set) var state: State = .idle
+
+    // MARK: - Private Properties
+
+    private let service: any ObjectTracking
+
+    @ObservationIgnored
+    private var trackingTask: Task<Void, Never>?
+
+    // MARK: - Computed Properties
 
     var isAnalyzing: Bool {
         if case .analyzing = state { return true }
         return false
     }
 
-    private let service: any ObjectTracking
-
-    @ObservationIgnored
-    private var trackingTask: Task<Void, Never>?
+    // MARK: - Initialization
 
     init(service: any ObjectTracking = ObjectTrackingService()) {
         self.service = service
@@ -48,6 +65,8 @@ final class ObjectTrackingViewModel {
     deinit {
         trackingTask?.cancel()
     }
+
+    // MARK: - Methods
 
     @discardableResult
     func startTracking(

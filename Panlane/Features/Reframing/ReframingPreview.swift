@@ -11,17 +11,55 @@ import CoreMedia
 /// Presentation rules for previewing a forward track on the full playback timeline.
 nonisolated struct ReframingPreview: Sendable {
 
+    // MARK: - Properties
+
     let aspectRatio: ReframingAspectRatio
 
     // The same path is used for playback and export, including both stationary ends.
     let motionRange: CMTimeRange
-    var motionRanges: [CMTimeRange] { timeline.motionRanges }
-    var videoTrackEnd: CMTime { timeline.end }
+
+    // MARK: - Private Properties
 
     private let timeline: ReframingTimeline
     private let firstCrop: CGRect
     private let lastCrop: CGRect
     private let hasTrailingMedia: Bool
+
+    // MARK: - Computed Properties
+
+    var motionRanges: [CMTimeRange] { timeline.motionRanges }
+    var videoTrackEnd: CMTime { timeline.end }
+
+    // MARK: - Initialization
+
+    init?(
+        tracking: TrackingTimeline,
+        video: ImportedVideo,
+        videoTrackEnd: CMTime,
+        aspectRatio: ReframingAspectRatio = .nineBySixteen
+    ) {
+        guard video.duration.isNumeric, videoTrackEnd.isNumeric,
+              videoTrackEnd <= video.duration,
+              let geometry = ReframingGeometry(displaySize: video.displaySize, aspectRatio: aspectRatio),
+              let timeline = ReframingTimeline(
+                  tracking: tracking,
+                  geometry: geometry,
+                  videoTrackEnd: videoTrackEnd
+              ),
+              let firstCrop = timeline.normalizedCropRect(at: timeline.start),
+              let lastCrop = timeline.normalizedCropRect(at: timeline.lastObservationTime) else {
+            return nil
+        }
+
+        self.aspectRatio = aspectRatio
+        motionRange = CMTimeRange(start: timeline.start, end: timeline.lastObservationTime)
+        self.timeline = timeline
+        self.firstCrop = firstCrop
+        self.lastCrop = lastCrop
+        hasTrailingMedia = timeline.end < video.duration
+    }
+
+    // MARK: - Methods
 
     @concurrent
     static func prepare(
@@ -59,33 +97,6 @@ nonisolated struct ReframingPreview: Sendable {
 
         try Task.checkCancellation()
         return preview
-    }
-
-    init?(
-        tracking: TrackingTimeline,
-        video: ImportedVideo,
-        videoTrackEnd: CMTime,
-        aspectRatio: ReframingAspectRatio = .nineBySixteen
-    ) {
-        guard video.duration.isNumeric, videoTrackEnd.isNumeric,
-              videoTrackEnd <= video.duration,
-              let geometry = ReframingGeometry(displaySize: video.displaySize, aspectRatio: aspectRatio),
-              let timeline = ReframingTimeline(
-                  tracking: tracking,
-                  geometry: geometry,
-                  videoTrackEnd: videoTrackEnd
-              ),
-              let firstCrop = timeline.normalizedCropRect(at: timeline.start),
-              let lastCrop = timeline.normalizedCropRect(at: timeline.lastObservationTime) else {
-            return nil
-        }
-
-        self.aspectRatio = aspectRatio
-        motionRange = CMTimeRange(start: timeline.start, end: timeline.lastObservationTime)
-        self.timeline = timeline
-        self.firstCrop = firstCrop
-        self.lastCrop = lastCrop
-        hasTrailingMedia = timeline.end < video.duration
     }
 
     func isPastVideo(at time: CMTime) -> Bool {

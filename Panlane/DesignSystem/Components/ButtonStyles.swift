@@ -49,10 +49,17 @@ struct SecondaryButtonStyle: ButtonStyle {
 }
 
 private struct ButtonFeedback: ViewModifier {
+
+    // MARK: - Private Properties
+
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    // MARK: - Properties
+
     let isPressed: Bool
+
+    // MARK: - Methods
 
     func body(content: Content) -> some View {
         let pressed = isEnabled && isPressed
@@ -69,6 +76,8 @@ private struct ButtonFeedback: ViewModifier {
     }
 }
 
+// MARK: - Previews
+
 #Preview("Button Styles") {
     @Previewable @State var isDisabled = false
 
@@ -79,13 +88,13 @@ private struct ButtonFeedback: ViewModifier {
                     "Choose video",
                     systemImage: "photo.on.rectangle"
                 ) {}
-                .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(PrimaryButtonStyle())
 
                 Button(
                     "Try sample video",
                     systemImage: "play.circle"
                 ) {}
-                .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle())
             }
             .disabled(isDisabled)
 

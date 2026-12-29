@@ -13,9 +13,14 @@ import Testing
 
 @Suite("Aspect ratio selection and export")
 struct ReframingAspectRatioTests {
+
+    // MARK: - Private Properties
+
     private let range = CMTimeRange(start: .zero, end: ExportFixture.time(50))
     private let landscape = CGSize(width: 3840, height: 2160)
     private let portrait = CGSize(width: 1080, height: 1920)
+
+    // MARK: - Tests
 
     @Test(
         "Each crop fills one source axis and stays in bounds at the edges",
@@ -49,7 +54,7 @@ struct ReframingAspectRatioTests {
         let cases: [DimensionCase] = [
             .init(ratio: .nineBySixteen, autoSize: CGSize(width: 1206, height: 2144), heights: [1280, 1920, 3840]),
             .init(ratio: .fourByFive, autoSize: CGSize(width: 1728, height: 2160), heights: [900, 1350, 2700]),
-            .init(ratio: .square, autoSize: CGSize(width: 2160, height: 2160), heights: [720, 1080, 2160])
+            .init(ratio: .square, autoSize: CGSize(width: 2160, height: 2160), heights: [720, 1080, 2160]),
         ]
         let qualities: [VideoExportQuality] = [.hd720, .fullHD, .ultraHD]
         let widths: [CGFloat] = [720, 1080, 2160]
@@ -158,7 +163,7 @@ struct ReframingAspectRatioTests {
     )
     func verticalPan(ratio: ReframingAspectRatio) throws {
         let video = ExportFixture.video(size: portrait, frameCount: 50)
-        let samples = try (0..<50).map { frame in
+        let samples = try (0 ..< 50).map { frame in
             let top = 0.15 + 0.6 * CGFloat(frame) / 49
             let rect = CGRect(x: 0.45, y: top, width: 0.1, height: 0.1)
             return try #require(

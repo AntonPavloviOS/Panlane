@@ -18,10 +18,11 @@ jobs:
   lint:
     name: Lint
     runs-on: xcode-27
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     env:
       SWIFTLINT_VERSION: "0.65.1"
+      SWIFTFORMAT_VERSION: "0.64.8"
 
     steps:
       - name: Checkout repository
@@ -57,6 +58,39 @@ jobs:
 
       - name: Run SwiftLint
         run: swiftlint lint --strict --reporter github-actions-logging
+
+      - name: Install SwiftFormat
+        run: |
+          git clone --depth 1 \
+            --branch "$SWIFTFORMAT_VERSION" \
+            https://github.com/nicklockwood/SwiftFormat.git \
+            "$RUNNER_TEMP/SwiftFormat"
+
+          swift build \
+            --package-path "$RUNNER_TEMP/SwiftFormat" \
+            -c release \
+            --product swiftformat
+
+          echo "$RUNNER_TEMP/SwiftFormat/.build/release" >> "$GITHUB_PATH"
+
+      - name: Verify SwiftFormat version
+        run: |
+          swiftformat --version
+          test "$(swiftformat --version)" = "$SWIFTFORMAT_VERSION"
+
+      - name: Run SwiftFormat
+        run: |
+          swiftformat Panlane PanlaneTests PanlaneUITests --lint
+
+      - name: Run CodeStyle tests
+        run: |
+          swift --version
+          swift test --package-path Tools/CodeStyle
+
+      - name: Run CodeStyle lint
+        run: |
+          Tools/CodeStyle/.build/debug/CodeStyle \
+            --lint Panlane PanlaneTests PanlaneUITests
 
   build-and-test:
     name: Build & Test

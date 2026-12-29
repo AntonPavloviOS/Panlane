@@ -16,6 +16,8 @@ import Testing
 @Suite("Object Tracking ViewModel", .timeLimit(.minutes(1)))
 struct ObjectTrackingViewModelTests {
 
+    // MARK: - Private Properties
+
     private let service: ControlledTracker
     private let model: ObjectTrackingViewModel
     private let track: SubjectTrack
@@ -27,6 +29,8 @@ struct ObjectTrackingViewModelTests {
         preferredTransform: .identity,
         nominalFrameRate: 25
     )
+
+    // MARK: - Initialization
 
     init() throws {
         let service = ControlledTracker()
@@ -62,6 +66,8 @@ struct ObjectTrackingViewModelTests {
             )
         )
     }
+
+    // MARK: - Tests
 
     @Test(
         "Preserves the video track end even when the asset is longer",
@@ -104,7 +110,7 @@ struct ObjectTrackingViewModelTests {
             partialTrack: nil
         ),
         ObjectTrackingError.noObservations,
-        ObjectTrackingError.unsupportedOrientation
+        ObjectTrackingError.unsupportedOrientation,
     ])
     func preservesError(
         _ error: ObjectTrackingError
@@ -173,6 +179,8 @@ struct ObjectTrackingViewModelTests {
         expectReady(until: video.duration)
     }
 
+    // MARK: - Private Methods
+
     private func start() async throws -> (
         ObjectTrackingViewModel.TrackingOperation,
         ControlledTracker.Reply
@@ -219,9 +227,15 @@ struct ObjectTrackingViewModelTests {
 
 private nonisolated struct ControlledTracker: ObjectTracking {
 
+    // MARK: - Nested Types
+
     typealias Reply = CheckedContinuation<TrackingTimeline, any Error>
 
+    // MARK: - Properties
+
     let channel = AsyncStream<Reply>.makeStream()
+
+    // MARK: - Methods
 
     @concurrent
     func trackForward(

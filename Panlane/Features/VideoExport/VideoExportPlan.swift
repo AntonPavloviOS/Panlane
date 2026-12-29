@@ -11,14 +11,20 @@ import CoreMedia
 /// All times are on the source asset's clock, including on tracks with a delayed start.
 nonisolated struct VideoExportPlan: Sendable {
 
+    // MARK: - Properties
+
     let renderSize: CGSize
     let canPassThrough: Bool
     let timeRange: CMTimeRange
     let frameDuration: CMTime
 
+    // MARK: - Private Properties
+
     private let preview: ReframingPreview
     private let displaySize: CGSize
     private let orientation: CGAffineTransform
+
+    // MARK: - Initialization
 
     init?(
         video: ImportedVideo,
@@ -52,7 +58,7 @@ nonisolated struct VideoExportPlan: Sendable {
             trackRange.end == video.duration
         timeRange = CMTimeRange(start: start, end: end)
         let rate = Double(video.nominalFrameRate)
-        let fallbackRate = rate.isFinite && (1...240).contains(rate) ? rate : 30
+        let fallbackRate = rate.isFinite && (1 ... 240).contains(rate) ? rate : 30
         frameDuration = CMTime(seconds: 1 / fallbackRate, preferredTimescale: 120_000)
         self.preview = preview
         displaySize = bounds.size
@@ -60,6 +66,8 @@ nonisolated struct VideoExportPlan: Sendable {
             CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY)
         )
     }
+
+    // MARK: - Methods
 
     /// Map encoded pixels into the same viewport used by the preview.
     func transform(at time: CMTime) -> CGAffineTransform {
