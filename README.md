@@ -1,65 +1,12 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/Panlane-Dark.webp"><img src="docs/assets/Panlane-Any.webp" width="48" height="48" align="absmiddle" alt=""></picture> Panlane
 
-[![Swift](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswift.json)](https://swift.org) [![iOS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fios.json)](https://developer.apple.com/ios/) [![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/) [![Xcode](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fxcode.json)](https://developer.apple.com/xcode/) [![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/AntonPavloviOS/Panlane/branch/main/graph/badge.svg)](https://codecov.io/gh/AntonPavloviOS/Panlane) [![SwiftLint](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswiftlint.json)](https://github.com/realm/SwiftLint) [![Release](https://img.shields.io/github/v/release/AntonPavloviOS/Panlane?include_prereleases&label=release)](https://github.com/AntonPavloviOS/Panlane/releases) [![Roadmap](https://img.shields.io/badge/Roadmap-GitHub%20Projects-8250DF?logo=github&logoColor=white)](https://github.com/users/AntonPavloviOS/projects/2) [![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-B91C1C)](LICENSE)
+[![Swift](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswift.json)](https://swift.org) [![iOS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fios.json)](https://developer.apple.com/ios/) [![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/) [![Xcode](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fxcode.json)](https://developer.apple.com/xcode/) [![iOS CI](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AntonPavloviOS/Panlane/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/AntonPavloviOS/Panlane/branch/main/graph/badge.svg)](https://codecov.io/gh/AntonPavloviOS/Panlane) [![SwiftLint](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FAntonPavloviOS%2F6ce07ec2a4bd5d30625eb68a4caa86ae%2Fraw%2Fswiftlint.json)](https://github.com/realm/SwiftLint) [![SwiftFormat](https://img.shields.io/badge/SwiftFormat-0.64.8-brightgreen)](https://github.com/nicklockwood/SwiftFormat) [![Release](https://img.shields.io/github/v/release/AntonPavloviOS/Panlane?include_prereleases&label=release)](https://github.com/AntonPavloviOS/Panlane/releases) [![Roadmap](https://img.shields.io/badge/Roadmap-GitHub%20Projects-8250DF?logo=github&logoColor=white)](https://github.com/users/AntonPavloviOS/projects/2) [![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-B91C1C)](LICENSE)
 
 **Intelligent video reframing for iOS.**
 
 Panlane follows a subject you select and reframes your video for **9:16, 4:5 or 1:1**. Preview each crop on your iPhone and save an MP4 to Photos. Tracking, reframing and export all run on the device.
 
 [Development Roadmap](https://github.com/users/AntonPavloviOS/projects/2) · [Releases](https://github.com/AntonPavloviOS/Panlane/releases) · [CI Pipeline](https://github.com/AntonPavloviOS/Panlane/actions) · [Code Coverage](https://codecov.io/gh/AntonPavloviOS/Panlane)
-
-## Preview
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/cf56f177-da9b-4a5d-b7fd-82c9c4d9d42c" width="250" alt="Original landscape frame with a tracking box around a camera">
-  &nbsp;&nbsp;
-  <img src="https://github.com/user-attachments/assets/3858ebd0-0a78-4eb7-b2e2-9e5d00755ae0" width="250" alt="Vertical preview of the same frame with the camera centered">
-</p>
-
-<p align="center">
-  <strong>Original &nbsp;·&nbsp; 9:16 Preview</strong>
-</p>
-
-The preview starts in **9:16**. Tap the active ratio to choose **4:5** or **1:1**. Switch to **Original** to see the tracking box, then tap the ratio to return to your last crop at the same playback position.
-
-<details>
-<summary><strong>More screenshots · Import, tracking and export</strong></summary>
-
-<p align="center">
-  <img src="docs/screenshots/home.png" width="190" alt="Panlane home screen">
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/playback.png" width="190" alt="Video playback with interactive timeline">
-</p>
-
-<p align="center">
-  <strong>Home Screen &nbsp;·&nbsp; Video Playback</strong>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/subject-selection.webp" width="190" alt="Interactive subject selection">
-  &nbsp;
-  <img src="docs/screenshots/tracking-analysis.webp" width="190" alt="On-device subject tracking in progress">
-  &nbsp;
-  <img src="docs/screenshots/tracking-result.webp" width="190" alt="Tracking box around the selected subject during playback">
-</p>
-
-<p align="center">
-  <strong>Subject Selection &nbsp;·&nbsp; Tracking Analysis &nbsp;·&nbsp; Tracking Result</strong>
-</p>
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/0d68f2ed-f692-4d3d-b1c1-48fc3fedc0b0" width="190" alt="9:16 preview with the export button in the toolbar">
-  &nbsp;
-  <img src="https://github.com/user-attachments/assets/0730903b-0012-4ee8-9182-5a5bbb668bb8" width="190" alt="Export sheet showing MP4 dimensions and the Save to Photos button">
-  &nbsp;
-  <img src="https://github.com/user-attachments/assets/286a7652-3a3d-429a-a822-5571a2cee7de" width="190" alt="Confirmation that the video was saved to Photos">
-</p>
-
-<p align="center">
-  <strong>9:16 Preview &nbsp;·&nbsp; Export &nbsp;·&nbsp; Saved to Photos</strong>
-</p>
-
-</details>
 
 ## Overview
 
@@ -151,7 +98,8 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 - **Privacy** — On-device video processing without external AI services.
 - **Accessibility** — Adaptive layouts, Dynamic Type and accessible playback controls.
 - **Localization** — String Catalogs with generated type-safe symbols.
-- **Code quality** — SwiftLint with strict CI validation and dedicated configuration for test code.
+- **Code quality** — SwiftLint for static analysis, SwiftFormat for consistent formatting, and a custom SwiftSyntax-based tool for declaration organization.
+- **Developer tooling** — A standalone, independently tested CodeStyle package that organizes declarations, generates MARK sections and preserves stored property order.
 - **Continuous integration** — Automated linting, builds, unit tests and coverage reporting through GitHub Actions.
 
 ## Technology Stack
@@ -165,7 +113,8 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 | Photo Library | PhotosUI, PhotoKit |
 | Concurrency | Swift Concurrency, async/await, Task Cancellation |
 | Testing | Swift Testing, XCTest for UI tests |
-| Code Quality | SwiftLint |
+| Code Quality | SwiftLint, SwiftFormat |
+| Developer Tooling | SwiftSyntax, SwiftParser, Custom CodeStyle CLI |
 | Coverage | Xcode Coverage, Codecov, Cobertura XML |
 | Dependency Management | Swift Package Manager |
 | Automation | GitHub Actions, Python, GitHub CLI |
@@ -249,7 +198,7 @@ Controlled test doubles let tests finish asynchronous operations in a specific o
 
 Test metrics are automatically updated after successful unit test runs on the `main` branch.
 
-Unit tests represent unique test cases, while passed test executions include individual parameterized test runs. UI tests and Python automation tests are excluded.
+Unit tests represent unique test cases, while passed test executions include individual parameterized test runs. UI tests, CodeStyle unit tests and Python automation tests are excluded.
 
 Current source-line coverage is also available through the Codecov badge and [Codecov dashboard](https://codecov.io/gh/AntonPavloviOS/Panlane).
 
@@ -313,25 +262,55 @@ Adjust the destination to match an installed simulator if necessary.
 
 ## Code Quality
 
-Panlane uses SwiftLint to maintain consistent code style and identify potential issues during development.
+Panlane uses three complementary tools to maintain consistent, readable and maintainable Swift code.
 
-- SwiftLint is pinned through Swift Package Manager.
-- The build tool plugin is enabled for all application and test targets.
-- Linting runs automatically during Xcode builds.
-- Test-specific rules are defined in a nested configuration.
-- CI runs SwiftLint in strict mode, treating warnings as errors.
-- Local rule exceptions are limited to justified implementation details.
+| Tool | Responsibility |
+| --- | --- |
+| SwiftLint | Static analysis and lint rule enforcement |
+| SwiftFormat | Consistent source code formatting |
+| CodeStyle | Syntax-aware declaration organization and MARK sections |
+
+### Custom CodeStyle Tool
+
+CodeStyle is a standalone Swift package built with SwiftSyntax and SwiftParser, located in [Tools/CodeStyle](Tools/CodeStyle).
+
+- Syntax-aware declaration classification and organization.
+- Automatic generation of MARK sections.
+- Dedicated handling of SwiftUI views and previews.
+- Support for Swift Testing and XCTest declarations.
+- Preservation of existing domain-specific MARK sections.
+- Protection of stored property declaration order.
+- Preview, lint and fix execution modes.
+- Idempotent transformations covered by automated tests.
+
+The tool is independently tested and is not linked to the application.
+
+### Quality Enforcement
+
+- SwiftLint runs automatically during Xcode builds.
+- SwiftFormat and CodeStyle can be applied locally before submitting a pull request.
+- CI validates formatting, declaration organization and strict lint rules.
+- CodeStyle unit tests run independently of application tests.
+- CI checks source files without modifying them.
+- Test-specific SwiftLint rules are defined in a nested configuration.
+
+See the [Swift Code Style Guide](STYLE_GUIDE.md) for formatting rules, declaration ordering and local development commands.
 
 <details>
-<summary><strong>Running SwiftLint Locally</strong></summary>
+<summary><strong>Running Quality Checks Locally</strong></summary>
 
-Install the SwiftLint version shown in the badge above, then run the strict check from the repository root.
+Run the following commands from the repository root using the pinned tool versions.
 
 ```bash
 swiftlint lint --strict
-```
 
-The root and nested configurations are discovered automatically.
+swiftformat Panlane PanlaneTests PanlaneUITests --lint
+
+swift run --package-path Tools/CodeStyle CodeStyle \
+  --lint Panlane PanlaneTests PanlaneUITests
+
+swift test --package-path Tools/CodeStyle
+```
 
 </details>
 
@@ -343,7 +322,7 @@ The lint and build jobs run in parallel.
 
 | Job | Responsibility |
 | --- | --- |
-| Lint | Strict SwiftLint validation across all Swift targets |
+| Lint | Strict SwiftLint validation, SwiftFormat validation, CodeStyle unit tests and declaration organization checks |
 | Build & Test | Application build, unit tests, coverage reporting, Codecov upload and test metrics |
 
 <details>
@@ -359,7 +338,10 @@ The lint and build jobs run in parallel.
 | Test target | PanlaneTests |
 | Code coverage | Enabled |
 | Code signing | Disabled |
-| SwiftLint | Pinned version |
+| SwiftLint | 0.65.1 |
+| SwiftFormat | 0.64.8 |
+| SwiftSyntax | 604.0.0 |
+| CodeStyle | Standalone Swift package |
 | Lint mode | Strict |
 | Package resolution | Locked to Package.resolved |
 
@@ -377,6 +359,11 @@ See the [CI workflow](.github/workflows/ci.yml) for the current configuration.
 3. Download the pinned SwiftLint release.
 4. Verify the installed SwiftLint version.
 5. Run strict lint validation with GitHub Actions annotations.
+6. Build SwiftFormat from the pinned release.
+7. Verify the installed SwiftFormat version.
+8. Validate Swift source formatting.
+9. Build and run CodeStyle unit tests.
+10. Validate declaration organization without modifying source files.
 
 ### Build & Test
 
@@ -453,7 +440,7 @@ The [test metrics generator](scripts/update_test_metrics.py) extracts metrics fr
 
 - Counts unique unit test cases and test suites.
 - Counts passed executions, including parameterized test runs.
-- Excludes UI tests and Python automation tests.
+- Excludes UI tests, CodeStyle unit tests and Python automation tests.
 - Extracts application-only Xcode line coverage.
 - Generates Shields.io-compatible JSON metadata.
 - Publishes changed metrics to the existing GitHub Gist after successful test runs on the main branch.
@@ -514,7 +501,9 @@ Panlane uses GitHub Projects as a centralized development board for feature plan
 
 ## Roadmap
 
-Panlane is in active development. Upcoming features, priorities and development progress are tracked on the [Panlane Roadmap](https://github.com/users/AntonPavloviOS/projects/2).
+Panlane is approaching its initial App Store release. Core functionality is implemented, with development now focused on final validation, polish and release preparation.
+
+Upcoming features, priorities and development progress are tracked on the [Panlane Roadmap](https://github.com/users/AntonPavloviOS/projects/2).
 
 The checklists below summarize major product, engineering and distribution milestones.
 
@@ -545,6 +534,12 @@ The checklists below summarize major product, engineering and distribution miles
 
 - [x] GitHub Actions CI pipeline
 - [x] SwiftLint integration and strict code quality checks
+- [x] SwiftFormat integration
+- [x] Custom SwiftSyntax-based code style tooling
+- [x] Automated declaration organization
+- [x] CodeStyle unit tests
+- [x] Swift code style documentation
+- [x] Automated formatting and organization checks in CI
 - [x] Automated unit testing
 - [x] Code coverage reporting
 - [x] Codecov integration
