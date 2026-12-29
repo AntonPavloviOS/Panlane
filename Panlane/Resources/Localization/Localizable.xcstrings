@@ -1,6 +1,41 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "aboutDescription" : {
+      "comment" : "Short description in the About sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligent on-device video reframing."
+          }
+        }
+      }
+    },
+    "aboutDeveloper" : {
+      "comment" : "Developer credit in the About sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Designed & developed by Anton Pavlov"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "comment" : "App version in the About sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        }
+      }
+    },
     "commonCancel" : {
       "comment" : "Button that cancels the current operation.",
       "extractionState" : "manual",
@@ -45,6 +80,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
+          }
+        }
+      }
+    },
+    "homeAbout" : {
+      "comment" : "Accessibility label for the About button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Panlane"
           }
         }
       }
@@ -669,6 +716,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export 1:1 video"
+          }
+        }
+      }
+    },
+    "videoExportAspectRatio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspect ratio"
+          }
+        }
+      }
+    },
+    "videoExportResolution" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolution"
+          }
+        }
+      }
+    },
+    "videoExportFormat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        }
+      }
+    },
+    "videoExportHeading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export video"
+          }
+        }
+      }
+    },
+    "videoExportReadyMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your reframed video is ready."
           }
         }
       }

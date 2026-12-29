@@ -29,49 +29,59 @@ struct VideoExportSheet: View {
     @State private var model = VideoExportViewModel()
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            if model.state == .ready {
-                content(statusPadding: Spacing.xLarge + Spacing.small)
-            }
-
+        VStack(spacing: 0) {
             ScrollView {
-                content(statusPadding: 0)
+                VStack(spacing: Spacing.large) {
+                    status
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Spacing.xLarge)
+                .padding(
+                    .top,
+                    shouldCenterStatus ? Spacing.large : Spacing.xxLarge
+                )
+                .padding(.bottom, Spacing.large)
+                .modifier(
+                    ExportStatusAlignment(isCentered: shouldCenterStatus)
+                )
             }
-            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: Spacing.small) {
+                    actions
+                }
+                .padding(.horizontal, Spacing.xLarge)
+                .padding(.top, Spacing.small)
+                .padding(.bottom, Spacing.small)
+                .background(Color(.appBackground))
+            }
         }
         .frame(maxHeight: .infinity)
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Color(.appBackground))
         .interactiveDismissDisabled(model.isBusy)
         .onDisappear { model.cancel() }
     }
 
-    private func content(statusPadding: CGFloat) -> some View {
-        VStack(spacing: Spacing.xLarge) {
-            // Symmetric padding keeps the heading in place as the actions move down.
-            VStack(spacing: Spacing.xLarge) {
-                status
-            }
-            .padding(.vertical, statusPadding)
-
-            actions
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(Spacing.xLarge)
-    }
-
     // MARK: - Status
+
+    private var shouldCenterStatus: Bool {
+        switch model.state {
+        case .requestingAccess, .exporting, .saving, .saved, .denied:
+            true
+        case .ready, .failed:
+            false
+        }
+    }
 
     @ViewBuilder
     private var status: some View {
         switch model.state {
         case .ready:
-            heading(
-                preview.aspectRatio.exportTitle,
-                icon: preview.aspectRatio == .square ? "square" : "rectangle.portrait"
-            )
+            exportHeading
             qualityOptions
+
             if preview.isPastVideo(at: video.duration) {
                 Text(.videoExportAudioEnd)
                     .font(.footnote)
@@ -85,7 +95,11 @@ struct VideoExportSheet: View {
             progress(.videoExportSaving)
         case .saved(let quality, let bytes):
             heading(.videoExportSaved, icon: "checkmark.circle")
-            if let size = quality.renderSize(for: video.displaySize, aspectRatio: preview.aspectRatio) {
+
+            if let size = quality.renderSize(
+                for: video.displaySize,
+                aspectRatio: preview.aspectRatio
+            ) {
                 formatLabel(size, bytes: bytes)
             }
         case .denied:
@@ -99,37 +113,94 @@ struct VideoExportSheet: View {
     // MARK: - Quality
 
     private var renderSize: CGSize? {
-        model.quality.renderSize(for: video.displaySize, aspectRatio: preview.aspectRatio)
+        model.quality.renderSize(
+            for: video.displaySize,
+            aspectRatio: preview.aspectRatio
+        )
     }
 
     private var qualityOptions: some View {
-        VStack(spacing: Spacing.small) {
-            LabeledContent {
-                Picker(selection: $model.quality) {
-                    Text(.videoExportAutomatic).tag(VideoExportQuality.automatic)
-                    qualityLabel(.hd720, portraitLabel: "720p").tag(VideoExportQuality.hd720)
-                    qualityLabel(.fullHD, portraitLabel: "1080p").tag(VideoExportQuality.fullHD)
-                    qualityLabel(.ultraHD, portraitLabel: "4K").tag(VideoExportQuality.ultraHD)
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            VStack(spacing: Spacing.small) {
+                exportRow(.videoExportAspectRatio, value: preview.aspectRatio.label)
+
+                Divider()
+
+                LabeledContent {
+                    Picker(selection: $model.quality) {
+                        Text(.videoExportAutomatic).tag(VideoExportQuality.automatic)
+                        qualityLabel(.hd720, portraitLabel: "720p").tag(VideoExportQuality.hd720)
+                        qualityLabel(.fullHD, portraitLabel: "1080p").tag(VideoExportQuality.fullHD)
+                        qualityLabel(.ultraHD, portraitLabel: "4K").tag(VideoExportQuality.ultraHD)
+                    } label: {
+                        Text(.videoExportQuality)
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .padding(.trailing, -12)
                 } label: {
                     Text(.videoExportQuality)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-            } label: {
-                Text(.videoExportQuality)
-            }
-
-            if let size = renderSize {
-                formatLabel(size)
-                if model.quality.requiresUpscaling(for: video.displaySize, aspectRatio: preview.aspectRatio) {
-                    Text(.videoExportUpscaling)
-                        .font(.footnote)
                         .foregroundStyle(Color(.textSecondary))
                 }
-            } else {
-                Text(.videoExportSizeUnavailable)
-                    .font(.footnote)
+
+                Divider()
+
+                if let size = renderSize {
+                    exportRow(.videoExportResolution, value: "\(Int(size.width)) × \(Int(size.height))")
+                } else {
+                    Text(.videoExportSizeUnavailable)
+                        .font(.footnote)
+                }
+
+                Divider()
+
+                exportRow(.videoExportFormat, value: "MP4")
             }
+            .font(.subheadline)
+            .padding(Spacing.medium)
+            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+
+            if model.quality.requiresUpscaling(
+                for: video.displaySize,
+                aspectRatio: preview.aspectRatio
+            ) {
+                Text(.videoExportUpscaling)
+                    .font(.footnote)
+                    .foregroundStyle(Color(.textSecondary))
+            }
+        }
+    }
+
+    private func exportRow(_ title: LocalizedStringResource, value: String) -> some View {
+        LabeledContent {
+            Text(verbatim: value)
+                .foregroundStyle(Color(.textPrimary))
+        } label: {
+            Text(title)
+                .foregroundStyle(Color(.textSecondary))
+        }
+    }
+
+    private var exportHeading: some View {
+        HStack(spacing: Spacing.medium) {
+            Image(systemName: preview.aspectRatio == .square ? "square" : "rectangle.portrait")
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 48, height: 48)
+                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                Text(.videoExportHeading)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+
+                Text(.videoExportReadyMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.textSecondary))
+            }
+
+            Spacer(minLength: 0)
         }
     }
 
@@ -201,11 +272,35 @@ struct VideoExportSheet: View {
                 model.cancel()
                 dismiss()
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.plain)
+            .foregroundStyle(Color(.textSecondary))
+            .frame(minHeight: 44)
         }
     }
 
     private func save() {
         model.start(video: video, preview: preview)
+    }
+}
+
+// MARK: - Export Status Alignment
+
+private struct ExportStatusAlignment: ViewModifier {
+
+    let isCentered: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isCentered {
+            ViewThatFits(in: .vertical) {
+                content
+                    .fixedSize(horizontal: false, vertical: true)
+                    .containerRelativeFrame(.vertical, alignment: .center)
+
+                content
+            }
+        } else {
+            content
+        }
     }
 }

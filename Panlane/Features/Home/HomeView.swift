@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct HomeView: View {
+    @State private var isAboutPresented = false
+
     var onChooseVideo: (() -> Void)?
     var onTrySampleVideo: (() -> Void)?
 
@@ -15,7 +17,7 @@ struct HomeView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    PanlaneLogo()
+                    header
                         .padding(.horizontal, Spacing.xLarge)
 
                     Spacer(minLength: 0)
@@ -30,10 +32,10 @@ struct HomeView: View {
                     actions
                         .padding(.horizontal, Spacing.xLarge)
 
-                    footer
-                        .padding(.horizontal, Spacing.xLarge)
+                    Spacer(minLength: Spacing.large)
                 }
-                .padding(.vertical, Spacing.medium)
+                .padding(.top, Spacing.medium)
+                .padding(.bottom, Spacing.xSmall)
                 .frame(
                     maxWidth: .infinity,
                     minHeight: geometry.size.height,
@@ -44,6 +46,9 @@ struct HomeView: View {
         }
         .background(Color(.appBackground).ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $isAboutPresented) {
+            AboutSheet()
+        }
     }
 
     private var description: some View {
@@ -59,38 +64,25 @@ struct HomeView: View {
         }
     }
 
-    private var footer: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.large) {
-                footerLinks
-            }
+    private var header: some View {
+        HStack(spacing: Spacing.small) {
+            PanlaneLogo()
+                .layoutPriority(1)
 
-            VStack(spacing: Spacing.xSmall) {
-                footerLinks
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .font(Typography.caption)
-        .foregroundStyle(Color(.textSecondary))
-        .tint(Color(.textSecondary))
-    }
+            Spacer(minLength: 0)
 
-    @ViewBuilder
-    private var footerLinks: some View {
-        if let url = AppLinks.privacyPolicy {
-            Link(destination: url) {
-                Text(.homePrivacyPolicy)
-                    .frame(minHeight: 44)
+            Button {
+                isAboutPresented = true
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.title2)
+                    .foregroundStyle(Color(.textSecondary))
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
-        }
-
-        if let url = AppLinks.support {
-            Link(destination: url) {
-                Text(.homeSupport)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(.homeAbout))
+            .accessibilityIdentifier("home.about")
         }
     }
 
