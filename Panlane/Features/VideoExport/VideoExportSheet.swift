@@ -21,12 +21,36 @@ extension ReframingAspectRatio {
 
 struct VideoExportSheet: View {
 
+    // MARK: - Properties
+
     let video: ImportedVideo
     let preview: ReframingPreview
+
+    // MARK: - Private Properties
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var model = VideoExportViewModel()
+
+    // MARK: - Computed Properties
+
+    private var shouldCenterStatus: Bool {
+        switch model.state {
+        case .requestingAccess, .exporting, .saving, .saved, .denied:
+            true
+        case .ready, .failed:
+            false
+        }
+    }
+
+    private var renderSize: CGSize? {
+        model.quality.renderSize(
+            for: video.displaySize,
+            aspectRatio: preview.aspectRatio
+        )
+    }
+
+    // MARK: - Body
 
     var body: some View {
         VStack(spacing: 0) {
@@ -64,16 +88,7 @@ struct VideoExportSheet: View {
         .onDisappear { model.cancel() }
     }
 
-    // MARK: - Status
-
-    private var shouldCenterStatus: Bool {
-        switch model.state {
-        case .requestingAccess, .exporting, .saving, .saved, .denied:
-            true
-        case .ready, .failed:
-            false
-        }
-    }
+    // MARK: - Private Views
 
     @ViewBuilder
     private var status: some View {
@@ -110,13 +125,27 @@ struct VideoExportSheet: View {
         }
     }
 
-    // MARK: - Quality
+    private var exportHeading: some View {
+        HStack(spacing: Spacing.medium) {
+            Image(systemName: preview.aspectRatio == .square ? "square" : "rectangle.portrait")
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 48, height: 48)
+                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
 
-    private var renderSize: CGSize? {
-        model.quality.renderSize(
-            for: video.displaySize,
-            aspectRatio: preview.aspectRatio
-        )
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                Text(.videoExportHeading)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+
+                Text(.videoExportReadyMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.textSecondary))
+            }
+
+            Spacer(minLength: 0)
+        }
     }
 
     private var qualityOptions: some View {
@@ -171,6 +200,44 @@ struct VideoExportSheet: View {
         }
     }
 
+    @ViewBuilder
+    private var actions: some View {
+        switch model.state {
+        case .ready:
+            Button(.videoExportSave, systemImage: "square.and.arrow.down", action: save)
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(renderSize == nil)
+        case .saved:
+            Button(.commonDone) { dismiss() }
+                .buttonStyle(PrimaryButtonStyle())
+        case .denied:
+            if let settings = URL(string: UIApplication.openSettingsURLString) {
+                Button(.videoExportSettings) { openURL(settings) }
+                    .buttonStyle(PrimaryButtonStyle())
+            }
+            Button(.commonRetry, action: save)
+                .buttonStyle(.bordered)
+        case .failed:
+            Button(.commonRetry, action: save)
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(renderSize == nil)
+        case .requestingAccess, .exporting, .saving:
+            EmptyView()
+        }
+
+        if model.state != .saving, !model.hasSaved {
+            Button(.commonCancel, role: .cancel) {
+                model.cancel()
+                dismiss()
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color(.textSecondary))
+            .frame(minHeight: 44)
+        }
+    }
+
+    // MARK: - Private Methods
+
     private func exportRow(_ title: LocalizedStringResource, value: String) -> some View {
         LabeledContent {
             Text(verbatim: value)
@@ -178,29 +245,6 @@ struct VideoExportSheet: View {
         } label: {
             Text(title)
                 .foregroundStyle(Color(.textSecondary))
-        }
-    }
-
-    private var exportHeading: some View {
-        HStack(spacing: Spacing.medium) {
-            Image(systemName: preview.aspectRatio == .square ? "square" : "rectangle.portrait")
-                .font(.title2)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 48, height: 48)
-                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.xSmall) {
-                Text(.videoExportHeading)
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-
-                Text(.videoExportReadyMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(Color(.textSecondary))
-            }
-
-            Spacer(minLength: 0)
         }
     }
 
@@ -240,44 +284,6 @@ struct VideoExportSheet: View {
             .tint(Color.accentColor)
     }
 
-    // MARK: - Actions
-
-    @ViewBuilder
-    private var actions: some View {
-        switch model.state {
-        case .ready:
-            Button(.videoExportSave, systemImage: "square.and.arrow.down", action: save)
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(renderSize == nil)
-        case .saved:
-            Button(.commonDone) { dismiss() }
-                .buttonStyle(PrimaryButtonStyle())
-        case .denied:
-            if let settings = URL(string: UIApplication.openSettingsURLString) {
-                Button(.videoExportSettings) { openURL(settings) }
-                    .buttonStyle(PrimaryButtonStyle())
-            }
-            Button(.commonRetry, action: save)
-                .buttonStyle(.bordered)
-        case .failed:
-            Button(.commonRetry, action: save)
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(renderSize == nil)
-        case .requestingAccess, .exporting, .saving:
-            EmptyView()
-        }
-
-        if model.state != .saving, !model.hasSaved {
-            Button(.commonCancel, role: .cancel) {
-                model.cancel()
-                dismiss()
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Color(.textSecondary))
-            .frame(minHeight: 44)
-        }
-    }
-
     private func save() {
         model.start(video: video, preview: preview)
     }
@@ -287,7 +293,11 @@ struct VideoExportSheet: View {
 
 private struct ExportStatusAlignment: ViewModifier {
 
+    // MARK: - Properties
+
     let isCentered: Bool
+
+    // MARK: - Methods
 
     @ViewBuilder
     func body(content: Content) -> some View {

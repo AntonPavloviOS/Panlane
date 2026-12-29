@@ -9,12 +9,19 @@ import Foundation
 import SwiftUI
 
 struct AboutSheet: View {
+
+    // MARK: - Private Properties
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    // MARK: - Computed Properties
 
     private var version: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     }
+
+    // MARK: - Body
 
     var body: some View {
         ScrollView {
@@ -42,6 +49,8 @@ struct AboutSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(Color(.appBackground))
     }
+
+    // MARK: - Private Views
 
     private var heading: some View {
         VStack(spacing: Spacing.small) {
@@ -76,6 +85,8 @@ struct AboutSheet: View {
         .padding(.horizontal, Spacing.medium)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
     }
+
+    // MARK: - Private Methods
 
     private func link(_ title: LocalizedStringResource, icon: String, url: URL) -> some View {
         Link(destination: url) {

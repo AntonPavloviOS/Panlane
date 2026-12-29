@@ -8,10 +8,17 @@
 import SwiftUI
 
 struct HomeView: View {
-    @State private var isAboutPresented = false
+
+    // MARK: - Properties
 
     var onChooseVideo: (() -> Void)?
     var onTrySampleVideo: (() -> Void)?
+
+    // MARK: - Private Properties
+
+    @State private var isAboutPresented = false
+
+    // MARK: - Body
 
     var body: some View {
         GeometryReader { geometry in
@@ -50,6 +57,8 @@ struct HomeView: View {
             AboutSheet()
         }
     }
+
+    // MARK: - Private Views
 
     private var description: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
@@ -108,6 +117,8 @@ struct HomeView: View {
         }
     }
 }
+
+// MARK: - Previews
 
 #Preview("Home") {
     HomeView(

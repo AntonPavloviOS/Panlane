@@ -15,6 +15,42 @@ struct SubjectSelectionInstructions: View {
     let hasSelection: Bool
     let isAtEnd: Bool
 
+    // MARK: - Computed Properties
+
+    private var illustrationName: String {
+        if isAtEnd {
+            return "arrow.counterclockwise"
+        }
+
+        return hasSelection ? "arrow.right" : "hand.tap"
+    }
+
+    private var titleResource: LocalizedStringResource {
+        hasSelection
+            ? .subjectSelectionAdjustTitle
+            : .subjectSelectionChooseTitle
+    }
+
+    private var messageResource: LocalizedStringResource {
+        if isAtEnd {
+            return .subjectSelectionEndedMessage
+        }
+
+        return hasSelection
+            ? .subjectSelectionAdjustMessage
+            : .subjectSelectionChooseMessage
+    }
+
+    private var compactMessageResource: LocalizedStringResource {
+        if isAtEnd {
+            return .subjectSelectionEndedCompactMessage
+        }
+
+        return hasSelection
+            ? .subjectSelectionAdjustCompactMessage
+            : .subjectSelectionChooseCompactMessage
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -48,7 +84,7 @@ struct SubjectSelectionInstructions: View {
         .padding(.bottom, Spacing.large)
     }
 
-    // MARK: - Illustration
+    // MARK: - Private Views
 
     private var illustration: some View {
         RoundedRectangle(cornerRadius: 4)
@@ -66,18 +102,6 @@ struct SubjectSelectionInstructions: View {
             .foregroundStyle(Color.accentColor)
             .accessibilityHidden(true)
     }
-
-    // MARK: - Computed Properties
-
-    private var illustrationName: String {
-        if isAtEnd {
-            return "arrow.counterclockwise"
-        }
-
-        return hasSelection ? "arrow.right" : "hand.tap"
-    }
-
-    // MARK: - Content
 
     private var title: some View {
         Text(titleResource)
@@ -105,34 +129,6 @@ struct SubjectSelectionInstructions: View {
             .font(Typography.body)
             .foregroundStyle(Color(.textSecondary))
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    // MARK: - Localization
-
-    private var titleResource: LocalizedStringResource {
-        hasSelection
-            ? .subjectSelectionAdjustTitle
-            : .subjectSelectionChooseTitle
-    }
-
-    private var messageResource: LocalizedStringResource {
-        if isAtEnd {
-            return .subjectSelectionEndedMessage
-        }
-
-        return hasSelection
-            ? .subjectSelectionAdjustMessage
-            : .subjectSelectionChooseMessage
-    }
-
-    private var compactMessageResource: LocalizedStringResource {
-        if isAtEnd {
-            return .subjectSelectionEndedCompactMessage
-        }
-
-        return hasSelection
-            ? .subjectSelectionAdjustCompactMessage
-            : .subjectSelectionChooseCompactMessage
     }
 }
 
