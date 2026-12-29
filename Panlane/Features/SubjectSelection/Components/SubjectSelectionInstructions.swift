@@ -38,8 +38,9 @@ struct SubjectSelectionInstructions: View {
         .padding(.horizontal, Spacing.xLarge)
         .frame(maxWidth: .infinity)
         .containerRelativeFrame(.vertical) { height, _ in
-            min(height * 0.25, 176)
+            min(height * 0.30, 208)
         }
+        .padding(.bottom, Spacing.large)
     }
 
     // MARK: - Illustration

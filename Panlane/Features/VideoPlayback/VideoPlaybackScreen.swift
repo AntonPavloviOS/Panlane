@@ -158,6 +158,6 @@ struct VideoPlaybackScreen: View {
         .buttonStyle(PrimaryButtonStyle())
         .disabled(selection == nil || model.state != .paused)
         .padding(.horizontal, Spacing.xLarge)
-        .padding(.bottom, Spacing.small)
+        .padding(.bottom, Spacing.xxLarge)
     }
 }

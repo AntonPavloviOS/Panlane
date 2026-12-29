@@ -39,7 +39,7 @@ struct ReframingModeControl: View {
         .font(.subheadline.weight(.medium))
         .foregroundStyle(Color(.textPrimary))
         .padding(2)
-        .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 24))
+        .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 20))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.reframingPreviewMode))
     }
@@ -55,7 +55,7 @@ struct ReframingModeControl: View {
             title
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 44 : 36)
                 .background(mode == value ? selectionColor : Color.clear, in: Capsule())
                 .contentShape(Rectangle())
         }
@@ -81,7 +81,7 @@ struct ReframingModeControl: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 44 : 36)
             .background(selectionColor, in: Capsule())
             .contentShape(Rectangle())
         }
