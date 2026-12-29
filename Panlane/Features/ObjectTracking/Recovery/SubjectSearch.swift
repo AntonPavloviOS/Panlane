@@ -10,14 +10,21 @@ import CoreMedia
 
 /// Confirm a consistent trajectory before seeding another Vision request.
 nonisolated struct SubjectSearch: Sendable {
+
+    // MARK: - Nested Types
+
     nonisolated struct Match: Sendable {
         let first: SubjectSelection
         let latest: SubjectSelection
     }
 
+    // MARK: - Private Properties
+
     private var first: SubjectSelection?
     private var previous: SubjectSelection?
     private var count = 0
+
+    // MARK: - Methods
 
     mutating func observe(_ rect: CGRect?, at time: CMTime) -> Match? {
         guard time.isNumeric, let rect,
@@ -37,6 +44,8 @@ nonisolated struct SubjectSearch: Sendable {
         self = Self()
         return Match(first: first, latest: candidate)
     }
+
+    // MARK: - Private Methods
 
     private static func isConsistent(_ next: SubjectSelection, with last: SubjectSelection) -> Bool {
         let elapsed = CMTimeSubtract(next.frameTime, last.frameTime).seconds

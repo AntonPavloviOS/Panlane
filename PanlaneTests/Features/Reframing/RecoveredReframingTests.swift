@@ -13,7 +13,12 @@ import Testing
 
 @Suite("Recovered camera path")
 struct RecoveredReframingTests {
+
+    // MARK: - Nested Types
+
     private typealias Fixture = RecoveryFixture
+
+    // MARK: - Tests
 
     @Test("Recovery preserves the first pass and holds before a smooth transition")
     func longGap() throws {
@@ -105,6 +110,8 @@ struct RecoveredReframingTests {
         #expect(cursor == Fixture.videoEnd)
         #expect(movedRight && movedLeft)
     }
+
+    // MARK: - Private Methods
 
     private func path(_ tracking: TrackingTimeline) throws -> ReframingTimeline {
         let geometry = try #require(ReframingGeometry(displaySize: Fixture.video.displaySize))

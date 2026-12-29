@@ -8,7 +8,12 @@
 import SwiftUI
 
 struct CropFrameView: View {
+
+    // MARK: - Private Properties
+
     private let cornerLineWidth: CGFloat = 4
+
+    // MARK: - Body
 
     var body: some View {
         Rectangle()
@@ -63,6 +68,8 @@ private nonisolated struct CropCorners: Shape {
         return path
     }
 }
+
+// MARK: - Previews
 
 #Preview("Crop Frame") {
     Image(.homeHero)

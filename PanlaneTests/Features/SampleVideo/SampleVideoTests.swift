@@ -15,6 +15,20 @@ import Testing
 @Suite("Built-in sample video")
 struct SampleVideoTests {
 
+    // MARK: - Computed Properties
+
+    private var oneFrameVideo: ImportedVideo {
+        ImportedVideo(
+            source: .sample(URL(fileURLWithPath: "/unused.mp4")),
+            duration: CMTime(value: 1, timescale: 30),
+            naturalSize: CGSize(width: 160, height: 90),
+            preferredTransform: .identity,
+            nominalFrameRate: 30
+        )
+    }
+
+    // MARK: - Tests
+
     @Test("The app bundle contains a playable sample and a box for every video frame")
     func bundledSample() async throws {
         let sample = try await SampleVideo.load()
@@ -114,15 +128,5 @@ struct SampleVideoTests {
         #expect(throws: ObjectTrackingError.invalidTimeline) {
             try track.timeline(for: oneFrameVideo)
         }
-    }
-
-    private var oneFrameVideo: ImportedVideo {
-        ImportedVideo(
-            source: .sample(URL(fileURLWithPath: "/unused.mp4")),
-            duration: CMTime(value: 1, timescale: 30),
-            naturalSize: CGSize(width: 160, height: 90),
-            preferredTransform: .identity,
-            nominalFrameRate: 30
-        )
     }
 }

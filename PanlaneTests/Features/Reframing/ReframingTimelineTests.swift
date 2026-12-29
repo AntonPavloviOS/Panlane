@@ -14,6 +14,8 @@ import Testing
 @Suite("Smooth reframing")
 struct ReframingTimelineTests {
 
+    // MARK: - Tests
+
     @Test("Ignores jitter but follows sustained movement")
     func deadZone() throws {
         let path = try makePath([

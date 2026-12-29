@@ -16,7 +16,12 @@ import Testing
 
 @Suite("On-device subject matching")
 struct SubjectAppearanceTests {
+
+    // MARK: - Nested Types
+
     private typealias Scene = AppearanceFixture
+
+    // MARK: - Tests
 
     @Test("A subject can reappear far from its last location or at a different scale")
     func relocated() throws {
@@ -151,8 +156,16 @@ private final class AppearanceBundleToken: NSObject {}
 
 // A high-contrast, two-color pattern on a plain background.
 nonisolated enum AppearanceFixture {
+
+    // MARK: - Nested Types
+
     nonisolated enum Stripe {
+
+        // MARK: - Cases
+
         case lime, orange, shaded, gray
+
+        // MARK: - Computed Properties
 
         var chroma: (UInt8, UInt8) {
             switch self {
@@ -163,6 +176,8 @@ nonisolated enum AppearanceFixture {
             }
         }
     }
+
+    // MARK: - Methods
 
     // Identical shapes and luminance. Only the middle band changes color.
     static func striped(_ subjects: [(Int, Stripe)]) throws -> AppearanceFrame {

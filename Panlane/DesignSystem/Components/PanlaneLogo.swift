@@ -8,8 +8,13 @@
 import SwiftUI
 
 struct PanlaneLogo: View {
+
+    // MARK: - Private Properties
+
     @ScaledMetric(relativeTo: .largeTitle)
     private var markSize: CGFloat = 44
+
+    // MARK: - Body
 
     var body: some View {
         HStack(spacing: Spacing.medium) {
@@ -79,6 +84,8 @@ private nonisolated struct PanlaneMark: Shape {
         )
     }
 }
+
+// MARK: - Previews
 
 #Preview("Panlane Logo") {
     VStack(spacing: Spacing.xxxLarge) {

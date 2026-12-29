@@ -10,13 +10,19 @@ import SwiftUI
 
 struct ReframingPreviewContent: View {
 
+    // MARK: - Nested Types
+
     private nonisolated struct PreviewRequest: Equatable, Sendable {
         let tracking: TrackingTimeline
         let aspectRatio: ReframingAspectRatio
     }
 
+    // MARK: - Properties
+
     let model: VideoPlaybackViewModel
     let tracking: TrackingTimeline
+
+    // MARK: - Private Properties
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -27,6 +33,8 @@ struct ReframingPreviewContent: View {
     @State private var selectedMode: ReframingLayout.Mode?
     @State private var preparationFailed = false
     @State private var isExportPresented = false
+
+    // MARK: - Computed Properties
 
     private var context: ReframingLayout.Context {
         .init(source: model.video.source)
@@ -39,6 +47,14 @@ struct ReframingPreviewContent: View {
     private var modeSelection: Binding<ReframingLayout.Mode> {
         Binding(get: { layout.mode }, set: { selectedMode = $0 })
     }
+
+    // The player and the crop path can finish preparing in either order.
+    private var shouldStartSample: Bool {
+        context == .demo && !didStartSample && scenePhase == .active &&
+            preview != nil && model.state == .paused
+    }
+
+    // MARK: - Body
 
     var body: some View {
         VStack(spacing: Spacing.small) {
@@ -73,12 +89,6 @@ struct ReframingPreviewContent: View {
                 VideoExportSheet(video: model.video, preview: preview)
             }
         }
-    }
-
-    // The player and the crop path can finish preparing in either order.
-    private var shouldStartSample: Bool {
-        context == .demo && !didStartSample && scenePhase == .active &&
-            preview != nil && model.state == .paused
     }
 
     // MARK: - Tracking Overlay
@@ -131,6 +141,8 @@ struct ReframingPreviewContent: View {
             }
         }
     }
+
+    // MARK: - Private Methods
 
     private func preparePreview(_ request: PreviewRequest) async {
         guard !Task.isCancelled else { return }

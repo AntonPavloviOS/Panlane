@@ -13,6 +13,8 @@ nonisolated struct VideoCoordinateMapper: Sendable {
 
     let videoRect: CGRect
 
+    // MARK: - Static Properties
+
     private static let unitRect = CGRect(
         x: 0,
         y: 0,

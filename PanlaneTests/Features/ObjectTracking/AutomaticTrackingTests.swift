@@ -13,8 +13,13 @@ import Testing
 
 @Suite("Automatic tracking recovery")
 struct AutomaticTrackingTests {
+
+    // MARK: - Nested Types
+
     private typealias Scene = AppearanceFixture
     private typealias Fixture = RecoveryFixture
+
+    // MARK: - Tests
 
     @Test("Two losses create three valid sections on the same playback and export timeline")
     func twoReturns() throws {
@@ -206,6 +211,8 @@ struct AutomaticTrackingTests {
             #expect(partial != nil)
         }
     }
+
+    // MARK: - Private Methods
 
     private func started(frame: AppearanceFrame? = nil) throws -> AutomaticTracking {
         let rect = Scene.rect(12)

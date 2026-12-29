@@ -13,9 +13,13 @@ import Testing
 @Suite("Temporary Video File")
 struct TemporaryVideoFileTests {
 
+    // MARK: - Nested Types
+
     private nonisolated struct WriteFailure: Error {
         let url: URL
     }
+
+    // MARK: - Tests
 
     @Test("Failed write removes the partially written file")
     func failedWriteRemovesPartialFile() async throws {

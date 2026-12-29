@@ -13,7 +13,12 @@ import Testing
 
 @Suite("Vision tracking resolution", .serialized)
 struct VisionFrameScalerTests {
+
+    // MARK: - Private Properties
+
     private let landscape = CGSize(width: 3840, height: 2160)
+
+    // MARK: - Tests
 
     @Test("Keep smaller sources and non-UHD geometries on the original path")
     func nativeInput() throws {

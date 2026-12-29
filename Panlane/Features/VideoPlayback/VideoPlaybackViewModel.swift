@@ -27,16 +27,26 @@ final class VideoPlaybackViewModel {
         case failed
     }
 
+    // MARK: - Properties
+
     let video: ImportedVideo
 
+    // MARK: - Private Properties
+
     private let driver: any PlaybackDriving
+
+    // MARK: - Computed Properties
 
     var player: AVPlayer {
         driver.renderingPlayer
     }
 
+    // MARK: - Properties
+
     private(set) var state: State = .preparing
     private(set) var currentTime: TimeInterval = 0
+
+    // MARK: - Computed Properties
 
     var duration: TimeInterval { video.duration.seconds }
 
@@ -52,9 +62,13 @@ final class VideoPlaybackViewModel {
         canTogglePlayback || state == .scrubbing
     }
 
+    // MARK: - Private Properties
+
     @ObservationIgnored private var resumeAfterScrubbing = false
     @ObservationIgnored private var seekTask: Task<Void, Never>?
     @ObservationIgnored private var observation: PlaybackObservation?
+
+    // MARK: - Initialization
 
     init(
         video: ImportedVideo,
@@ -69,12 +83,19 @@ final class VideoPlaybackViewModel {
     // MARK: - Seek Operation
 
     nonisolated struct SeekOperation: Sendable {
+
+        // MARK: - Private Properties
+
         fileprivate let task: Task<Void, Never>
+
+        // MARK: - Methods
 
         func wait() async {
             await task.value
         }
     }
+
+    // MARK: - Computed Properties
 
     var pendingSeek: SeekOperation? {
         seekTask.map { SeekOperation(task: $0) }
@@ -171,6 +192,8 @@ final class VideoPlaybackViewModel {
         )
     }
 
+    // MARK: - Private Methods
+
     private func seek(to target: CMTime, resume: Bool) {
         state = .seeking
 
@@ -245,6 +268,8 @@ final class VideoPlaybackViewModel {
             if state == .failed { break }
         }
     }
+
+    // MARK: - Private Methods
 
     private func handlePlaybackEvent(
         _ event: PlaybackObservation.Event
@@ -331,12 +356,22 @@ final class VideoPlaybackViewModel {
 
 @MainActor
 private final class PlaybackObservation {
+
+    // MARK: - Nested Types
+
     nonisolated enum Event: Sendable {
         case changed, tick, ended, failed
     }
 
+    // MARK: - Properties
+
     let events: AsyncStream<Event>
+
+    // MARK: - Private Properties
+
     private var teardown: (() -> Void)?
+
+    // MARK: - Initialization
 
     init(player: AVPlayer, item: AVPlayerItem) {
         let (stream, sink) = AsyncStream<Event>.makeStream()
@@ -384,6 +419,8 @@ private final class PlaybackObservation {
             center.removeObserver(failureToken)
         }
     }
+
+    // MARK: - Methods
 
     func stop() {
         teardown?()

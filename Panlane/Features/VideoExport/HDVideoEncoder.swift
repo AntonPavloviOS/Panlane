@@ -16,9 +16,13 @@ import CoreVideo
 @available(iOS 26.0, *)
 nonisolated enum HDVideoEncoder {
 
+    // MARK: - Nested Types
+
     private typealias Sample = CMReadySampleBuffer<CMSampleBuffer.DynamicContent>
     private typealias Provider = AVAssetReaderOutput.Provider<Sample>
     private typealias Receiver = AVAssetWriterInput.SampleBufferReceiver
+
+    // MARK: - Methods
 
     static func encode(
         asset: AVAsset,
@@ -66,6 +70,8 @@ nonisolated enum HDVideoEncoder {
         return file
     }
 
+    // MARK: - Private Methods
+
     private static func videoOutput(
         track: AVAssetTrack,
         composition: AVVideoComposition
@@ -112,6 +118,8 @@ nonisolated enum HDVideoEncoder {
             ],
         ]
     }
+
+    // MARK: - Private Methods
 
     // Preserve AAC packets and their timestamps. Leave other audio layouts to AVFoundation.
     private static func audioStream(

@@ -49,10 +49,17 @@ struct SecondaryButtonStyle: ButtonStyle {
 }
 
 private struct ButtonFeedback: ViewModifier {
+
+    // MARK: - Private Properties
+
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    // MARK: - Properties
+
     let isPressed: Bool
+
+    // MARK: - Methods
 
     func body(content: Content) -> some View {
         let pressed = isEnabled && isPressed
@@ -68,6 +75,8 @@ private struct ButtonFeedback: ViewModifier {
             .opacity(isEnabled ? 1 : 0.5)
     }
 }
+
+// MARK: - Previews
 
 #Preview("Button Styles") {
     @Previewable @State var isDisabled = false

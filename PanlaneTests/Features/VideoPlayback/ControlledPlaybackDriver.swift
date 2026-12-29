@@ -14,6 +14,8 @@ import Testing
 @MainActor
 final class ControlledPlaybackDriver: PlaybackDriving {
 
+    // MARK: - Nested Types
+
     typealias Reply = CheckedContinuation<Bool, Never>
 
     // MARK: - Properties
@@ -25,6 +27,8 @@ final class ControlledPlaybackDriver: PlaybackDriving {
     private(set) var timeControlStatus: AVPlayer.TimeControlStatus = .paused
     private(set) var playCount = 0
     private(set) var cancelCount = 0
+
+    // MARK: - Private Properties
 
     private var position = CMTime.zero
 
@@ -90,8 +94,13 @@ final class ControlledPlaybackDriver: PlaybackDriving {
 
     @MainActor
     final class Seek {
+
+        // MARK: - Private Properties
+
         private let operation: VideoPlaybackViewModel.SeekOperation
         private var reply: Reply?
+
+        // MARK: - Initialization
 
         init(
             operation: VideoPlaybackViewModel.SeekOperation,
@@ -100,6 +109,12 @@ final class ControlledPlaybackDriver: PlaybackDriving {
             self.operation = operation
             self.reply = reply
         }
+
+        deinit {
+            reply?.resume(returning: false)
+        }
+
+        // MARK: - Methods
 
         func finish(_ success: Bool = true) async {
             guard let reply else {
@@ -112,10 +127,6 @@ final class ControlledPlaybackDriver: PlaybackDriving {
             reply.resume(returning: success)
 
             await operation.wait()
-        }
-
-        deinit {
-            reply?.resume(returning: false)
         }
     }
 }

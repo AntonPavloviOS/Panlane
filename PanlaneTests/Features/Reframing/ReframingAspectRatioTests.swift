@@ -13,9 +13,14 @@ import Testing
 
 @Suite("Aspect ratio selection and export")
 struct ReframingAspectRatioTests {
+
+    // MARK: - Private Properties
+
     private let range = CMTimeRange(start: .zero, end: ExportFixture.time(50))
     private let landscape = CGSize(width: 3840, height: 2160)
     private let portrait = CGSize(width: 1080, height: 1920)
+
+    // MARK: - Tests
 
     @Test(
         "Each crop fills one source axis and stays in bounds at the edges",

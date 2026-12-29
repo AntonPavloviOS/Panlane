@@ -265,6 +265,8 @@ private extension VideoImportViewModel.State {
 @MainActor
 extension VideoImportViewModelTests {
 
+    // MARK: - Tests
+
     @Test("Retry imports the same video after a temporary failure")
     func retryImportsSameVideo() async throws {
         let context = try await makeRetryableFailure()
@@ -438,11 +440,15 @@ extension VideoImportViewModelTests {
         #expect(viewModel.canRetry)
     }
 
+    // MARK: - Nested Types
+
     private struct RetryContext {
         let viewModel: VideoImportViewModel
         let service: RetryVideoImportService
         let item: PhotosPickerItem
     }
+
+    // MARK: - Private Methods
 
     private func makeRetryableFailure() async throws -> RetryContext {
         let service = RetryVideoImportService(

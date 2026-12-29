@@ -14,10 +14,14 @@ import Testing
 @Suite("Export resolution and source reuse")
 struct VideoExportQualityTests {
 
+    // MARK: - Private Properties
+
     private let landscape = CGSize(width: 3840, height: 2160)
     private let portrait = CGSize(width: 2160, height: 3840)
     private let fullHD = CGSize(width: 1080, height: 1920)
     private let range = CMTimeRange(start: .zero, end: ExportFixture.time(50))
+
+    // MARK: - Tests
 
     @Test("Auto uses the largest even 9:16 crop up to 4K without enlargement")
     func automaticSize() throws {

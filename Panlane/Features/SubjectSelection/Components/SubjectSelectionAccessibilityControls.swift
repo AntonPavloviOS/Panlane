@@ -9,14 +9,21 @@ import Foundation
 import SwiftUI
 
 struct SubjectSelectionAccessibilityControls: View {
+
+    // MARK: - Nested Types
+
+    private enum Metrics {
+        static let adjustmentStep: CGFloat = 0.02
+    }
+
+    // MARK: - Properties
+
     @Binding var selection: SubjectSelection?
 
     let minimumSize: CGSize
     let onPlaceBox: () -> Void
 
-    private enum Metrics {
-        static let adjustmentStep: CGFloat = 0.02
-    }
+    // MARK: - Body
 
     var body: some View {
         if let rect = selection?.normalizedRect {

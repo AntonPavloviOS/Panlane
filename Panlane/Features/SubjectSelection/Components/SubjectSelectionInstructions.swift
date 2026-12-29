@@ -9,8 +9,13 @@ import Foundation
 import SwiftUI
 
 struct SubjectSelectionInstructions: View {
+
+    // MARK: - Properties
+
     let hasSelection: Bool
     let isAtEnd: Bool
+
+    // MARK: - Body
 
     var body: some View {
         ViewThatFits(in: .vertical) {
@@ -62,6 +67,8 @@ struct SubjectSelectionInstructions: View {
             .accessibilityHidden(true)
     }
 
+    // MARK: - Computed Properties
+
     private var illustrationName: String {
         if isAtEnd {
             return "arrow.counterclockwise"
@@ -88,6 +95,8 @@ struct SubjectSelectionInstructions: View {
         instructionText(compactMessageResource)
             .accessibilityLabel(Text(messageResource))
     }
+
+    // MARK: - Private Methods
 
     private func instructionText(
         _ resource: LocalizedStringResource

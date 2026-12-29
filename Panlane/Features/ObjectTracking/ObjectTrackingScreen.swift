@@ -10,6 +10,8 @@ import SwiftUI
 
 struct ObjectTrackingScreen: View {
 
+    // MARK: - Properties
+
     let playback: VideoPlaybackViewModel
     let tracking: ObjectTrackingViewModel
     let selection: SubjectSelection?

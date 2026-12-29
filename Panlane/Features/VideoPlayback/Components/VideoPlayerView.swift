@@ -10,6 +10,9 @@ import SwiftUI
 import UIKit
 
 struct VideoPlayerView: UIViewRepresentable {
+
+    // MARK: - Properties
+
     let player: AVPlayer
     let onVideoRectChange: @MainActor (CGRect) -> Void
 
@@ -52,20 +55,28 @@ struct VideoPlayerView: UIViewRepresentable {
 
     final class PlayerView: UIView {
 
+        // MARK: - Static Properties
+
         override static var layerClass: AnyClass {
             AVPlayerLayer.self
         }
+
+        // MARK: - Properties
+
+        var onVideoRectChange: (@MainActor (CGRect) -> Void)?
+
+        // MARK: - Private Properties
+
+        private var observations: [NSKeyValueObservation] = []
+        private var lastVideoRect: CGRect?
+
+        // MARK: - Computed Properties
 
         var playerLayer: AVPlayerLayer {
             // The layer type is guaranteed by the layerClass override.
             // swiftlint:disable:next force_cast
             layer as! AVPlayerLayer
         }
-
-        var onVideoRectChange: (@MainActor (CGRect) -> Void)?
-
-        private var observations: [NSKeyValueObservation] = []
-        private var lastVideoRect: CGRect?
 
         // MARK: - Observation
 

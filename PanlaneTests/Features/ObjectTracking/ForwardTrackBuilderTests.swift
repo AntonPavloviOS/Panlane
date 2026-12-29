@@ -14,6 +14,8 @@ import Testing
 @Suite("Forward tracking reliability")
 struct ForwardTrackBuilderTests {
 
+    // MARK: - Private Properties
+
     private let subject = CGRect(
         x: 0.376,
         y: 0.280,
@@ -265,6 +267,8 @@ struct ForwardTrackBuilderTests {
 // MARK: - Input Validation
 
 extension ForwardTrackBuilderTests {
+
+    // MARK: - Tests
 
     @Test("Rejects duplicate timestamps even during a dropout")
     func invalidOrder() throws {

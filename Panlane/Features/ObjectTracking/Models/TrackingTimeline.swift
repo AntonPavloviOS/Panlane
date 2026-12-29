@@ -10,6 +10,8 @@ import CoreMedia
 
 nonisolated struct TrackingTimeline: Equatable, Sendable {
 
+    // MARK: - Nested Types
+
     enum EndReason: Equatable, Sendable {
         case videoEnd
         case subjectLost
@@ -17,8 +19,13 @@ nonisolated struct TrackingTimeline: Equatable, Sendable {
 
     /// One forward pass. An end time always belongs to the next interval.
     nonisolated struct Segment: Equatable, Sendable {
+
+        // MARK: - Properties
+
         let track: SubjectTrack
         let end: CMTime
+
+        // MARK: - Computed Properties
 
         var start: CMTime { track.selection.frameTime }
 
@@ -31,9 +38,21 @@ nonisolated struct TrackingTimeline: Equatable, Sendable {
         }
     }
 
+    // MARK: - Properties
+
     // A timeline starts with one segment and only grows by validated appends.
     private(set) var segments: [Segment]
     private(set) var endReason: EndReason
+
+    // MARK: - Computed Properties
+
+    var start: CMTime { segments[0].start }
+    var end: CMTime { segments[segments.count - 1].end }
+
+    /// The latest forward pass. Use segments for the whole history.
+    var track: SubjectTrack { segments[segments.count - 1].track }
+
+    // MARK: - Initialization
 
     init(
         track: SubjectTrack,
@@ -44,11 +63,7 @@ nonisolated struct TrackingTimeline: Equatable, Sendable {
         self.endReason = endReason
     }
 
-    var start: CMTime { segments[0].start }
-    var end: CMTime { segments[segments.count - 1].end }
-
-    /// The latest forward pass. Use segments for the whole history.
-    var track: SubjectTrack { segments[segments.count - 1].track }
+    // MARK: - Methods
 
     func appending(_ next: TrackingTimeline) throws -> Self {
         guard endReason == .subjectLost, segments[segments.count - 1].isValid,

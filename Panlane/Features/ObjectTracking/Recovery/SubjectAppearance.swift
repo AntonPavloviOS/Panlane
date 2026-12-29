@@ -10,14 +10,25 @@ import CoreGraphics
 /// An 8 by 8 spatial color pattern. Keep the original for the whole clip so
 /// repeated recoveries cannot gradually replace the subject with the background.
 nonisolated struct SubjectAppearance: Sendable {
+
+    // MARK: - Nested Types
+
     private typealias Pixel = AppearanceFrame.Pixel
+
+    // MARK: - Static Properties
+
     private static let side = 8
+
+    // MARK: - Private Properties
+
     private let original: [Pixel]
     private let hue: SubjectHue?
     private let initialSize: Size
     private let limit: Int
     private var reference: [Pixel]
     private var size: Size
+
+    // MARK: - Initialization
 
     init?(frame: AppearanceFrame, rect: CGRect) {
         guard let box = Window(frame: frame, rect: rect) else { return nil }
@@ -37,6 +48,8 @@ nonisolated struct SubjectAppearance: Sendable {
         size = box.size
         limit = min(48, max(12, contrast * 55 / 100)) * pixels.count
     }
+
+    // MARK: - Methods
 
     /// Update only from a reliable box that is still close to the original selection.
     mutating func update(frame: AppearanceFrame, rect: CGRect) {
@@ -97,6 +110,8 @@ nonisolated struct SubjectAppearance: Sendable {
         return ambiguous ? nil : winner.box.displayRect(in: frame)
     }
 
+    // MARK: - Private Methods
+
     private func scan(_ frame: AppearanceFrame, size: Size) throws -> [Match] {
         guard size.width <= frame.width, size.height <= frame.height else { return [] }
         let offsets = size.offsets(stride: frame.width)
@@ -155,10 +170,18 @@ nonisolated struct SubjectAppearance: Sendable {
 // Use color only when a substantial part of the original selection has one clear hue.
 // Keep this evidence fixed, even when the adaptive spatial template changes.
 private nonisolated struct SubjectHue: Sendable {
+
+    // MARK: - Nested Types
+
     private typealias Pixel = AppearanceFrame.Pixel
+
+    // MARK: - Private Properties
+
     private let blue: Int
     private let red: Int
     private let minimumMatches: Int
+
+    // MARK: - Initialization
 
     init?(_ pixels: [AppearanceFrame.Pixel]) {
         let vivid = pixels.filter { Self.chromaSquared($0) >= 32 * 32 }
@@ -170,6 +193,8 @@ private nonisolated struct SubjectHue: Sendable {
         guard aligned.count * 4 >= vivid.count * 3 else { return nil }
     }
 
+    // MARK: - Methods
+
     func isMissing(in pixels: [AppearanceFrame.Pixel]) -> Bool {
         var count = 0
         for pixel in pixels where matches(pixel) {
@@ -178,6 +203,8 @@ private nonisolated struct SubjectHue: Sendable {
         }
         return true
     }
+
+    // MARK: - Private Methods
 
     private func matches(_ pixel: Pixel) -> Bool {
         // Compare directions in the Cb/Cr plane within about 34 degrees.
@@ -204,11 +231,18 @@ private extension SubjectAppearance {
     }
 
     nonisolated struct Size: Sendable {
+
+        // MARK: - Properties
+
         let width: Int
         let height: Int
 
+        // MARK: - Computed Properties
+
         var stepX: Int { max(2, width / SubjectAppearance.side) }
         var stepY: Int { max(2, height / SubjectAppearance.side) }
+
+        // MARK: - Methods
 
         func scaled(by percent: Int) -> Self {
             let side = SubjectAppearance.side
@@ -235,9 +269,14 @@ private extension SubjectAppearance {
     }
 
     nonisolated struct Window: Sendable {
+
+        // MARK: - Properties
+
         let x: Int
         let y: Int
         let size: Size
+
+        // MARK: - Initialization
 
         init(x: Int, y: Int, size: Size) {
             self.x = x
@@ -256,6 +295,8 @@ private extension SubjectAppearance {
             y = min(frame.height - height, Int((raw.minY * CGFloat(frame.height)).rounded()))
             size = Size(width: width, height: height)
         }
+
+        // MARK: - Methods
 
         func samples(in frame: AppearanceFrame) -> [AppearanceFrame.Pixel] {
             let base = y * frame.width + x

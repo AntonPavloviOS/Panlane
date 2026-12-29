@@ -10,11 +10,16 @@ import CoreMedia
 
 /// Single-pass tracking. The reader keeps advancing while Vision is suspended during a gap.
 nonisolated struct AutomaticTracking {
+
+    // MARK: - Nested Types
+
     nonisolated enum Action: Equatable, Sendable {
         case track
         case skip
         case restart(SubjectSelection)
     }
+
+    // MARK: - Private Properties
 
     private let duration: CMTime
     private let warmupFrames: Int
@@ -28,12 +33,16 @@ nonisolated struct AutomaticTracking {
     private var searchStart: CMTime?
     private var history: TrackingTimeline?
 
+    // MARK: - Initialization
+
     init(selection: SubjectSelection, duration: CMTime, warmupFrames: Int) {
         self.duration = duration
         self.warmupFrames = warmupFrames
         self.selection = selection
         builder = ForwardTrackBuilder(selection: selection, warmupFrames: warmupFrames)
     }
+
+    // MARK: - Methods
 
     mutating func action(for frame: AppearanceFrame?, at time: CMTime) throws -> Action {
         try Task.checkCancellation()
@@ -117,6 +126,8 @@ nonisolated struct AutomaticTracking {
             return try lastReliableResult()
         }
     }
+
+    // MARK: - Private Methods
 
     private func lastReliableResult() throws -> TrackingTimeline {
         guard let history else { throw ObjectTrackingError.noObservations }

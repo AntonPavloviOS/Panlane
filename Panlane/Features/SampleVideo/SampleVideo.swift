@@ -11,8 +11,12 @@ import Foundation
 
 nonisolated struct SampleVideo: Sendable {
 
+    // MARK: - Properties
+
     let video: ImportedVideo
     let tracking: TrackingTimeline
+
+    // MARK: - Methods
 
     @concurrent
     static func load(in bundle: Bundle = .main) async throws -> Self {
@@ -39,6 +43,8 @@ nonisolated struct SampleVideo: Sendable {
 /// Panlane still computes the actual crop and camera motion at playback time.
 nonisolated struct SampleVideoTrack: Decodable, Sendable {
 
+    // MARK: - Nested Types
+
     struct Box: Decodable, Sendable {
         let x: CGFloat
         let y: CGFloat
@@ -46,10 +52,14 @@ nonisolated struct SampleVideoTrack: Decodable, Sendable {
         let height: CGFloat
     }
 
+    // MARK: - Properties
+
     let width: CGFloat
     let height: CGFloat
     let frameRate: Int32
     let frames: [Box]
+
+    // MARK: - Methods
 
     func timeline(for video: ImportedVideo) throws -> TrackingTimeline {
         guard case .sample = video.source,

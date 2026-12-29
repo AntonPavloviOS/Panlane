@@ -8,7 +8,12 @@
 import SwiftUI
 
 struct HomeHeroView: View {
+
+    // MARK: - Private Properties
+
     private let backgroundColor = Color(.appBackground)
+
+    // MARK: - Body
 
     var body: some View {
         Image(.homeHero)
@@ -23,6 +28,8 @@ struct HomeHeroView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
+
+    // MARK: - Private Views
 
     private var edgeGradient: some View {
         LinearGradient(
@@ -51,6 +58,8 @@ struct HomeHeroView: View {
         .compositingGroup()
     }
 }
+
+// MARK: - Previews
 
 #Preview("Home Hero") {
     HomeHeroView()

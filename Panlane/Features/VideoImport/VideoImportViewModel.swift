@@ -25,11 +25,18 @@ final class VideoImportViewModel {
     // MARK: - Import Operation
 
     nonisolated struct ImportOperation: Sendable {
+
+        // MARK: - Private Properties
+
         fileprivate let task: Task<Void, Never>
+
+        // MARK: - Computed Properties
 
         var isCancelled: Bool {
             task.isCancelled
         }
+
+        // MARK: - Methods
 
         func wait() async {
             await task.value
@@ -39,6 +46,8 @@ final class VideoImportViewModel {
     // MARK: - Properties
 
     private(set) var state: State = .idle
+
+    // MARK: - Computed Properties
 
     var isImporting: Bool {
         if case .importing = state {
@@ -55,6 +64,8 @@ final class VideoImportViewModel {
 
         return retryItem != nil
     }
+
+    // MARK: - Private Properties
 
     private let service: any VideoImporting
 
@@ -133,6 +144,8 @@ final class VideoImportViewModel {
         retryItem = nil
         state = .idle
     }
+
+    // MARK: - Private Methods
 
     private func shouldAllowRetry(for error: any Error) -> Bool {
         guard let error = VideoImportError.classify(error) else {

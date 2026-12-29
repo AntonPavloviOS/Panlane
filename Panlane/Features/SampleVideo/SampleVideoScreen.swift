@@ -9,16 +9,22 @@ import SwiftUI
 
 struct SampleVideoScreen: View {
 
+    // MARK: - Nested Types
+
     private enum Phase {
         case loading
         case ready(VideoPlaybackViewModel, TrackingTimeline)
         case failed
     }
 
+    // MARK: - Private Properties
+
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var phase: Phase = .loading
     @State private var attempt = 0
+
+    // MARK: - Body
 
     var body: some View {
         ZStack {
@@ -60,6 +66,8 @@ struct SampleVideoScreen: View {
             await loadSample()
         }
     }
+
+    // MARK: - Private Methods
 
     private func loadSample() async {
         phase = .loading

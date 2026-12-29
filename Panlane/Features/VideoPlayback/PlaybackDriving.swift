@@ -10,9 +10,14 @@ import CoreMedia
 
 @MainActor
 protocol PlaybackDriving: AnyObject {
+
+    // MARK: - Computed Properties
+
     var renderingPlayer: AVPlayer { get }
     var playbackStatus: AVPlayerItem.Status { get }
     var timeControlStatus: AVPlayer.TimeControlStatus { get }
+
+    // MARK: - Methods
 
     func currentTime() -> CMTime
     func play()
@@ -24,6 +29,9 @@ protocol PlaybackDriving: AnyObject {
 // MARK: - AVPlayer
 
 extension AVPlayer: PlaybackDriving {
+
+    // MARK: - Computed Properties
+
     var renderingPlayer: AVPlayer {
         self
     }
@@ -35,6 +43,8 @@ extension AVPlayer: PlaybackDriving {
 
         return currentItem?.status ?? .unknown
     }
+
+    // MARK: - Methods
 
     func seekPrecisely(to time: CMTime) async -> Bool {
         await seek(

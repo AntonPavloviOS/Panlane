@@ -13,16 +13,25 @@ import VideoToolbox
 /// One transfer session per tracking pass. Scaling both axes by two keeps boxes
 /// normalized in the same coordinate space. Vision still applies the orientation.
 nonisolated final class VisionFrameScaler: Sendable {
+
+    // MARK: - Nested Types
+
     nonisolated struct Failure: Error {}
+
+    // MARK: - Static Properties
 
     private static let events = OSSignposter(
         subsystem: Bundle.main.bundleIdentifier ?? "Panlane",
         category: "PanlaneVision"
     )
 
+    // MARK: - Private Properties
+
     private let width: Int
     private let height: Int
     private let transfer: OSAllocatedUnfairLock<Transfer>
+
+    // MARK: - Initialization
 
     init?(naturalSize: CGSize) throws {
         guard naturalSize == CGSize(width: 3840, height: 2160) ||
@@ -40,6 +49,8 @@ nonisolated final class VisionFrameScaler: Sendable {
             )
         )
     }
+
+    // MARK: - Methods
 
     /// Never switch dimensions inside a stateful Vision request. Only a transfer
     /// failure can restart the reader and tracker once at the original resolution.
@@ -97,9 +108,14 @@ nonisolated final class VisionFrameScaler: Sendable {
 
 extension VisionFrameScaler {
     private nonisolated final class Transfer {
+
+        // MARK: - Properties
+
         let pool: CVPixelBufferPool
         let session: VTPixelTransferSession
         let limits = [kCVPixelBufferPoolAllocationThresholdKey as String: 3] as CFDictionary
+
+        // MARK: - Initialization
 
         init(width: Int, height: Int) throws {
             let attributes: [String: Any] = [

@@ -8,12 +8,17 @@
 import AVFoundation
 
 nonisolated enum VideoImportError: Error, Equatable {
+
+    // MARK: - Cases
+
     case unsupportedRepresentation
     case sampleVideoNotFound
     case missingVideoTrack
     case videoNotPlayable
     case invalidDuration
     case invalidDimensions
+
+    // MARK: - Methods
 
     static func classify(_ error: any Error) -> Self? {
         if let error = error as? Self {

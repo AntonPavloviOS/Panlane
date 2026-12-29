@@ -14,6 +14,8 @@ import Testing
 @Suite("Tracking sample")
 struct TrackingSampleTests {
 
+    // MARK: - Tests
+
     @Test("Preserves valid sample properties")
     func preservesValidProperties() throws {
         let frameTime = CMTime(value: 1001, timescale: 30000)
@@ -56,7 +58,7 @@ struct TrackingSampleTests {
             1.01,
             .nan,
             .infinity,
-            -.infinity
+            -.infinity,
         ]
     )
     func rejectsInvalidConfidence(
@@ -74,7 +76,7 @@ struct TrackingSampleTests {
             .indefinite,
             .positiveInfinity,
             .negativeInfinity,
-            CMTime(value: -1, timescale: 30)
+            CMTime(value: -1, timescale: 30),
         ]
     )
     func rejectsInvalidFrameTime(
@@ -91,7 +93,7 @@ struct TrackingSampleTests {
             CGRect(x: -0.1, y: 0, width: 0.5, height: 0.5),
             CGRect(x: 0, y: -0.1, width: 0.5, height: 0.5),
             CGRect(x: 0.8, y: 0, width: 0.5, height: 0.5),
-            CGRect(x: 0, y: 0.8, width: 0.5, height: 0.5)
+            CGRect(x: 0, y: 0.8, width: 0.5, height: 0.5),
         ]
     )
     func rejectsOutOfBoundsRectangles(
@@ -109,7 +111,7 @@ struct TrackingSampleTests {
             CGRect(x: 0, y: 0, width: 0, height: 0.5),
             CGRect(x: 0, y: 0, width: 0.5, height: 0),
             CGRect(x: 0.5, y: 0, width: -0.25, height: 0.5),
-            CGRect(x: 0, y: 0.5, width: 0.5, height: -0.25)
+            CGRect(x: 0, y: 0.5, width: 0.5, height: -0.25),
         ]
     )
     func rejectsInvalidDimensions(
@@ -134,6 +136,8 @@ struct TrackingSampleTests {
 
         #expect(sample != nil)
     }
+
+    // MARK: - Private Methods
 
     private func makeSample(
         frameTime: CMTime = .zero,

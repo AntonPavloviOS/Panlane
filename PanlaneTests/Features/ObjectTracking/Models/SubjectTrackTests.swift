@@ -14,6 +14,8 @@ import Testing
 @Suite("Subject track")
 struct SubjectTrackTests {
 
+    // MARK: - Tests
+
     @Test("Preserves the selection and ordered samples")
     func preservesSelectionAndSamples() throws {
         let selection = try makeSelection()
@@ -134,6 +136,8 @@ struct SubjectTrackTests {
         #expect(track.samples == samples)
         #expect(track.selection == selection)
     }
+
+    // MARK: - Private Methods
 
     private func makeSelection() throws -> SubjectSelection {
         try #require(

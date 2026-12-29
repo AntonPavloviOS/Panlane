@@ -13,7 +13,12 @@ import Synchronization
 /// The reader prepares a frame before the tracking actor consumes it. Only request
 /// a small copy when the next frame will be used for appearance analysis.
 nonisolated final class AppearanceSampler: Sendable {
+
+    // MARK: - Private Properties
+
     private let requested = Mutex(true)
+
+    // MARK: - Methods
 
     func requestNext() {
         requested.withLock { $0 = true }
@@ -30,10 +35,18 @@ nonisolated final class AppearanceSampler: Sendable {
 
 /// Compact YCbCr samples in encoded coordinates. No decoder buffer escapes its read lock.
 nonisolated struct AppearanceFrame: Sendable {
+
+    // MARK: - Nested Types
+
     nonisolated struct Pixel: Sendable {
+
+        // MARK: - Properties
+
         let luma: UInt8
         let blue: UInt8
         let red: UInt8
+
+        // MARK: - Methods
 
         func difference(from other: Self) -> Int {
             abs(Int(luma) - Int(other.luma)) + abs(Int(blue) - Int(other.blue)) +
@@ -50,10 +63,14 @@ nonisolated struct AppearanceFrame: Sendable {
         }
     }
 
+    // MARK: - Properties
+
     let width: Int
     let height: Int
     let pixels: [Pixel]
     let orientation: CGImagePropertyOrientation
+
+    // MARK: - Initialization
 
     init?(width: Int, height: Int, pixels: [Pixel], orientation: CGImagePropertyOrientation = .up) {
         guard (1 ... 256).contains(width), (1 ... 256).contains(height),
@@ -104,6 +121,23 @@ nonisolated struct AppearanceFrame: Sendable {
         self.init(width: width, height: height, pixels: samples, orientation: orientation)
     }
 
+    // MARK: - Methods
+
+    // Vision reports oriented boxes in the app's top-left coordinate system.
+    func encodedRect(_ rect: CGRect) -> CGRect {
+        switch orientation {
+        case .right: Self.map(rect, to: .left)
+        case .left: Self.map(rect, to: .right)
+        default: Self.map(rect, to: orientation)
+        }
+    }
+
+    func displayRect(_ rect: CGRect) -> CGRect {
+        Self.map(rect, to: orientation)
+    }
+
+    // MARK: - Private Methods
+
     private static func smooth(_ input: [Pixel], width: Int, height: Int) -> [Pixel] {
         var vertical = input
         for row in 0 ..< height {
@@ -126,19 +160,6 @@ nonisolated struct AppearanceFrame: Sendable {
             }
         }
         return output
-    }
-
-    // Vision reports oriented boxes in the app's top-left coordinate system.
-    func encodedRect(_ rect: CGRect) -> CGRect {
-        switch orientation {
-        case .right: Self.map(rect, to: .left)
-        case .left: Self.map(rect, to: .right)
-        default: Self.map(rect, to: orientation)
-        }
-    }
-
-    func displayRect(_ rect: CGRect) -> CGRect {
-        Self.map(rect, to: orientation)
     }
 
     private static func map(_ rect: CGRect, to orientation: CGImagePropertyOrientation) -> CGRect {

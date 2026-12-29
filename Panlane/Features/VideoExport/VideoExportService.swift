@@ -15,8 +15,19 @@ nonisolated enum VideoExportError: Error, Equatable {
 
 /// Owns a single private output. Dropping a failed or cancelled export also removes partial data.
 nonisolated final class ExportedVideo: Sendable {
+
+    // MARK: - Properties
+
     let url = FileManager.default.temporaryDirectory
         .appending(path: "Panlane-\(UUID().uuidString).mp4")
+
+    // MARK: - Initialization
+
+    deinit {
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    // MARK: - Methods
 
     // Read only the finished file's metadata, off the main actor.
     @concurrent
@@ -24,10 +35,6 @@ nonisolated final class ExportedVideo: Sendable {
         guard let bytes = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
               bytes > 0 else { return nil }
         return Int64(bytes)
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: url)
     }
 }
 
@@ -41,6 +48,8 @@ nonisolated protocol VideoExporting: Sendable {
 }
 
 nonisolated struct VideoExportService: VideoExporting {
+
+    // MARK: - Methods
 
     @concurrent
     func export(

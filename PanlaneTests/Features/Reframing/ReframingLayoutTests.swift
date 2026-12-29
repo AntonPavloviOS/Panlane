@@ -15,9 +15,13 @@ import Testing
 @Suite("Side-by-side crop comparison")
 struct ReframingLayoutTests {
 
+    // MARK: - Private Properties
+
     private let source = CGSize(width: 1920, height: 1080)
     private let bounds = CGSize(width: 368, height: 340)
     private let pane = CGSize(width: 180, height: 320)
+
+    // MARK: - Tests
 
     @Test("Library videos open in 9:16 and only the reframed result can be exported")
     func libraryPreview() throws {

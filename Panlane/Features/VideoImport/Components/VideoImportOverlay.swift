@@ -8,7 +8,12 @@
 import SwiftUI
 
 struct VideoImportOverlay: View {
+
+    // MARK: - Properties
+
     let onCancel: () -> Void
+
+    // MARK: - Body
 
     var body: some View {
         ZStack {
@@ -35,6 +40,8 @@ struct VideoImportOverlay: View {
         }
     }
 }
+
+// MARK: - Previews
 
 #Preview("Video Import") {
     ZStack {

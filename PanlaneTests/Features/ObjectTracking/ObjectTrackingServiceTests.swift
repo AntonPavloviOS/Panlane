@@ -15,6 +15,8 @@ import Testing
 @Suite("Object tracking")
 struct ObjectTrackingServiceTests {
 
+    // MARK: - Tests
+
     @Test(
         "Follows the marker from the start and midpoint",
         .serialized,
@@ -154,6 +156,8 @@ struct ObjectTrackingServiceTests {
             )
         }
     }
+
+    // MARK: - Private Methods
 
     private func loadMarker() async throws -> ImportedVideo {
         try await VideoImportService().importSample(

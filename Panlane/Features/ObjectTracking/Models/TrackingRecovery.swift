@@ -9,8 +9,13 @@ import CoreMedia
 
 /// Keep the accepted result intact until another forward pass succeeds.
 nonisolated struct TrackingRecovery: Equatable, Sendable {
+
+    // MARK: - Properties
+
     let original: TrackingTimeline
     let videoTrackEnd: CMTime
+
+    // MARK: - Initialization
 
     init?(original: TrackingTimeline, videoTrackEnd: CMTime) {
         guard original.endReason == .subjectLost,
@@ -21,6 +26,8 @@ nonisolated struct TrackingRecovery: Equatable, Sendable {
         self.original = original
         self.videoTrackEnd = videoTrackEnd
     }
+
+    // MARK: - Methods
 
     func allows(_ time: CMTime) -> Bool {
         time.isNumeric && time >= original.end && time < videoTrackEnd

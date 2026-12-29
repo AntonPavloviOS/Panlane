@@ -12,7 +12,12 @@ import Testing
 
 @Suite("Tracking recovery boundaries")
 struct TrackingRecoveryTests {
+
+    // MARK: - Nested Types
+
     private typealias Fixture = RecoveryFixture
+
+    // MARK: - Tests
 
     @Test("Only the missing portion of a video can be selected")
     func eligibleFrames() throws {

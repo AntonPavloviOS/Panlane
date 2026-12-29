@@ -10,6 +10,8 @@ import CoreVideo
 
 nonisolated struct VideoFrameReader: Sendable {
 
+    // MARK: - Methods
+
     @concurrent
     func readFrames<Frame: Sendable>(
         from video: ImportedVideo,
@@ -98,6 +100,8 @@ nonisolated struct VideoFrameReader: Sendable {
 
         return requested.intersection(track)
     }
+
+    // MARK: - Private Methods
 
     private func validateTimeRange(
         _ timeRange: CMTimeRange,

@@ -11,7 +11,12 @@ import SwiftUI
 @testable import Panlane
 
 nonisolated struct VideoImportServiceStub: VideoImporting {
+
+    // MARK: - Properties
+
     let result: Result<ImportedVideo, any Error>
+
+    // MARK: - Methods
 
     @concurrent
     func importVideo(

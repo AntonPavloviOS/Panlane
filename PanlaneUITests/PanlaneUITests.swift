@@ -9,9 +9,13 @@ import XCTest
 
 final class PanlaneUITests: XCTestCase {
 
+    // MARK: - Lifecycle
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
+
+    // MARK: - Tests
 
     @MainActor
     func testExample() throws {

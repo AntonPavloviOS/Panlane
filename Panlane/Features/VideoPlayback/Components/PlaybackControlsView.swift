@@ -9,9 +9,16 @@ import Foundation
 import SwiftUI
 
 struct PlaybackControlsView: View {
-    let model: VideoPlaybackViewModel
+
+    // MARK: - Static Properties
 
     private static let minimumTimelineWidth: CGFloat = 112
+
+    // MARK: - Properties
+
+    let model: VideoPlaybackViewModel
+
+    // MARK: - Body
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -108,6 +115,8 @@ struct PlaybackControlsView: View {
         }
     }
 
+    // MARK: - Computed Properties
+
     private var playbackPosition: Binding<Double> {
         Binding(
             get: { model.currentTime },
@@ -123,6 +132,8 @@ struct PlaybackControlsView: View {
             .foregroundStyle(Color(.textSecondary))
             .accessibilityHidden(true)
     }
+
+    // MARK: - Computed Properties
 
     private var formattedTime: String {
         let total = model.duration.rounded(.up)

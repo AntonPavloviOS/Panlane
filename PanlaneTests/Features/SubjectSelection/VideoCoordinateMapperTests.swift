@@ -13,6 +13,8 @@ import Testing
 @Suite("Video Coordinate Mapper")
 struct VideoCoordinateMapperTests {
 
+    // MARK: - Private Properties
+
     private let landscapeRect = CGRect(
         x: 0,
         y: 210,

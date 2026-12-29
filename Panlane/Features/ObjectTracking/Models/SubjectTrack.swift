@@ -7,8 +7,12 @@
 
 nonisolated struct SubjectTrack: Equatable, Sendable {
 
+    // MARK: - Properties
+
     let selection: SubjectSelection
     let samples: [TrackingSample]
+
+    // MARK: - Initialization
 
     init?(
         selection: SubjectSelection,

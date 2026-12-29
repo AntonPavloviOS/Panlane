@@ -10,9 +10,17 @@ import CoreMedia
 import Foundation
 
 nonisolated struct ImportedVideo: Sendable {
+
+    // MARK: - Nested Types
+
     enum Source: Sendable {
+
+        // MARK: - Cases
+
         case photoLibrary(TemporaryVideoFile)
         case sample(URL)
+
+        // MARK: - Computed Properties
 
         var url: URL {
             switch self {
@@ -24,11 +32,15 @@ nonisolated struct ImportedVideo: Sendable {
         }
     }
 
+    // MARK: - Properties
+
     let source: Source
     let duration: CMTime
     let naturalSize: CGSize
     let preferredTransform: CGAffineTransform
     let nominalFrameRate: Float
+
+    // MARK: - Computed Properties
 
     var url: URL {
         source.url
