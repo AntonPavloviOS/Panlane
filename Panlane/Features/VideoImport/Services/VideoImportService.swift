@@ -21,6 +21,9 @@ nonisolated struct VideoImportService: VideoImporting {
         let interval = PipelineInterval("ImportVideo")
         defer { interval?.end() }
 
+        await TemporaryVideoCleanup.shared.runOnce()
+        try Task.checkCancellation()
+
         let file = try await VideoFileTransfer.load { completion in
             item.loadTransferable(
                 type: TemporaryVideoFile.self,

@@ -60,6 +60,10 @@ nonisolated struct VideoExportService: VideoExporting {
         let interval = PipelineInterval("ExportVideo")
         defer { interval?.end() }
         defer { withExtendedLifetime(video) {} }
+
+        await TemporaryVideoCleanup.shared.runOnce()
+        try Task.checkCancellation()
+
         let (session, size) = try await makeSession(
             video: video, preview: preview, quality: quality
         )
