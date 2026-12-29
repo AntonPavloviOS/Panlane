@@ -8,6 +8,7 @@
 import CoreGraphics
 import CoreMedia
 import Testing
+
 @testable import Panlane
 
 @Suite("Subject Selection")
@@ -88,12 +89,12 @@ struct SubjectSelectionTests {
 
         #expect(
             topRight.normalizedRect.origin ==
-            CGPoint(x: 0.5, y: 0)
+                CGPoint(x: 0.5, y: 0)
         )
 
         #expect(
             bottomLeft.normalizedRect.origin ==
-            CGPoint(x: 0, y: 0.5)
+                CGPoint(x: 0, y: 0.5)
         )
 
         #expect(topRight.normalizedRect.size == initialRect.size)

@@ -16,3 +16,6 @@ identifier_name:
     - dy
     - dw
     - dh
+
+trailing_comma:
+  mandatory_comma: true

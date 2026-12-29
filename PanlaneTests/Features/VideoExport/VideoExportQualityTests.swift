@@ -29,7 +29,7 @@ struct VideoExportQualityTests {
             (CGSize(width: 1920, height: 1080), CGSize(width: 594, height: 1056)),
             (CGSize(width: 1080, height: 2400), fullHD),
             (CGSize(width: 7680, height: 4320), portrait),
-            (CGSize(width: 1001, height: 2001), CGSize(width: 990, height: 1760))
+            (CGSize(width: 1001, height: 2001), CGSize(width: 990, height: 1760)),
         ]
 
         for (source, expected) in cases {

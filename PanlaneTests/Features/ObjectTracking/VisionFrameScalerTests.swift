@@ -22,7 +22,7 @@ struct VisionFrameScalerTests {
             CGSize(width: 1080, height: 1920),
             CGSize(width: 1280, height: 720),
             CGSize(width: 4096, height: 2160),
-            CGSize(width: 3840, height: 1600)
+            CGSize(width: 3840, height: 1600),
         ] {
             let scaler = try VisionFrameScaler(naturalSize: size)
             #expect(scaler == nil)
@@ -69,7 +69,7 @@ struct VisionFrameScalerTests {
         let scaler = try #require(try VisionFrameScaler(naturalSize: landscape))
         let source = try makeBuffer(size: landscape)
         try paint(source, offset: 0)
-        let held = try (0..<3).map { _ in try scaler.scale(source) }
+        let held = try (0 ..< 3).map { _ in try scaler.scale(source) }
         _ = withExtendedLifetime(held) {
             #expect(throws: VisionFrameScaler.Failure.self) {
                 _ = try scaler.scale(source)
@@ -125,7 +125,7 @@ extension VisionFrameScalerTests {
         let height = CVPixelBufferGetHeight(buffer)
         let half = CVPixelBufferGetWidth(buffer) / 2
         let stride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0)
-        for row in 0..<height {
+        for row in 0 ..< height {
             let value: Int32 = (row < height / 2 ? 32 : 144) + offset
             let start = luma.advanced(by: row * stride)
             memset(start, value, half)

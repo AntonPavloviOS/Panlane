@@ -47,7 +47,7 @@ struct RecoveredReframingTests {
         var velocity: CGFloat = 0
         var peakSpeed: CGFloat = 0
         var peakAcceleration: CGFloat = 0
-        for tick in 1..<960 {
+        for tick in 1 ..< 960 {
             let time = CMTime(value: Int64(tick), timescale: 120)
             let crop = try #require(motion.normalizedCropRect(at: time))
             let speed = (crop.minX - previous.minX) * 120 / crop.width

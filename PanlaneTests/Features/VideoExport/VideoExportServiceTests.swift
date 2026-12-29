@@ -200,9 +200,9 @@ struct VideoExportServiceTests {
         let asset = AVURLAsset(url: url)
         let preset = AVAssetExportPresetHEVCHighestQuality
         guard await AVAssetExportSession.compatibility(
-            ofExportPreset: preset, with: asset, outputFileType: .mp4
-        ), let session = AVAssetExportSession(asset: asset, presetName: preset),
-           session.supportedFileTypes.contains(.mp4) else {
+                  ofExportPreset: preset, with: asset, outputFileType: .mp4
+              ), let session = AVAssetExportSession(asset: asset, presetName: preset),
+              session.supportedFileTypes.contains(.mp4) else {
             return kCMVideoCodecType_H264
         }
         return kCMVideoCodecType_HEVC
@@ -243,9 +243,9 @@ struct VideoExportServiceTests {
         let pixels = data.assumingMemoryBound(to: UInt8.self)
         var count = 0
         var total = 0
-        for row in 0..<height {
+        for row in 0 ..< height {
             let offset = row * context.bytesPerRow
-            for column in 0..<width where pixels[offset + column] > 150 {
+            for column in 0 ..< width where pixels[offset + column] > 150 {
                 total += column
                 count += 1
             }

@@ -79,13 +79,13 @@ private struct ButtonFeedback: ViewModifier {
                     "Choose video",
                     systemImage: "photo.on.rectangle"
                 ) {}
-                .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(PrimaryButtonStyle())
 
                 Button(
                     "Try sample video",
                     systemImage: "play.circle"
                 ) {}
-                .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle())
             }
             .disabled(isDisabled)
 

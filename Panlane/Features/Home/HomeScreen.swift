@@ -95,52 +95,52 @@ struct HomeScreen: View {
             onChooseVideo: presentVideoPicker,
             onTrySampleVideo: presentSampleVideo
         )
-            .allowsHitTesting(!viewModel.isImporting)
-            .accessibilityHidden(isOverlayVisible)
-            .overlay {
-                if isOverlayVisible {
-                    VideoImportOverlay(onCancel: viewModel.reset)
-                        .transition(.opacity)
-                }
+        .allowsHitTesting(!viewModel.isImporting)
+        .accessibilityHidden(isOverlayVisible)
+        .overlay {
+            if isOverlayVisible {
+                VideoImportOverlay(onCancel: viewModel.reset)
+                    .transition(.opacity)
             }
-            .task(id: viewModel.isImporting) {
-                await updateOverlayVisibility()
-            }
-            .photosPicker(
-                isPresented: $isVideoPickerPresented,
-                selection: $selectedVideo,
-                matching: .videos,
-                preferredItemEncoding: .current
-            )
-            .onChange(of: selectedVideo) { _, item in
-                guard let item else { return }
+        }
+        .task(id: viewModel.isImporting) {
+            await updateOverlayVisibility()
+        }
+        .photosPicker(
+            isPresented: $isVideoPickerPresented,
+            selection: $selectedVideo,
+            matching: .videos,
+            preferredItemEncoding: .current
+        )
+        .onChange(of: selectedVideo) { _, item in
+            guard let item else { return }
 
-                selectedVideo = nil
-                viewModel.importVideo(from: item)
-            }
-            .alert(
-                .videoImportErrorTitle,
-                isPresented: isImportErrorPresented
-            ) {
-                if viewModel.canRetry {
-                    Button(.commonRetry) {
-                        viewModel.retry()
-                    }
-                }
-
-                Button(.homeChooseVideo) {
-                    viewModel.reset()
-                    presentVideoPicker()
-                }
-
-                Button(.commonCancel, role: .cancel) {}
-            } message: {
-                if viewModel.canRetry {
-                    Text(.videoImportErrorMessage)
-                } else {
-                    Text(.videoImportInvalidVideo)
+            selectedVideo = nil
+            viewModel.importVideo(from: item)
+        }
+        .alert(
+            .videoImportErrorTitle,
+            isPresented: isImportErrorPresented
+        ) {
+            if viewModel.canRetry {
+                Button(.commonRetry) {
+                    viewModel.retry()
                 }
             }
+
+            Button(.homeChooseVideo) {
+                viewModel.reset()
+                presentVideoPicker()
+            }
+
+            Button(.commonCancel, role: .cancel) {}
+        } message: {
+            if viewModel.canRetry {
+                Text(.videoImportErrorMessage)
+            } else {
+                Text(.videoImportInvalidVideo)
+            }
+        }
     }
 
     private func presentSampleVideo() {

@@ -7,11 +7,11 @@
 
 import CoreGraphics
 import CoreMedia
+import ImageIO
+import Vision
 #if targetEnvironment(simulator)
 import CoreML
 #endif
-import ImageIO
-import Vision
 
 nonisolated struct ObjectTrackingService: ObjectTracking {
 
@@ -207,7 +207,7 @@ nonisolated struct ForwardTrackBuilder {
         }
 
         guard confidence.isFinite,
-              (0...1).contains(confidence) else {
+              (0 ... 1).contains(confidence) else {
             throw ObjectTrackingError.invalidObservation(
                 at: time
             )

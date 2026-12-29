@@ -27,7 +27,7 @@ nonisolated struct TrackingSample: Equatable, Sendable {
               normalizedRect.size.height > 0,
               bounds.contains(normalizedRect),
               confidence.isFinite,
-              (0...1).contains(confidence) else {
+              (0 ... 1).contains(confidence) else {
             return nil
         }
 

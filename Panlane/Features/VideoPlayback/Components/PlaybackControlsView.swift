@@ -91,7 +91,7 @@ struct PlaybackControlsView: View {
     private var timeline: some View {
         Slider(
             value: playbackPosition,
-            in: 0...model.duration
+            in: 0 ... model.duration
         ) { isEditing in
             if isEditing {
                 model.beginScrubbing()
@@ -133,8 +133,8 @@ struct PlaybackControlsView: View {
 
         let pattern: Duration.TimeFormatStyle.Pattern =
             total >= 3600
-            ? .hourMinuteSecond
-            : .minuteSecond(padMinuteToLength: 2)
+                ? .hourMinuteSecond
+                : .minuteSecond(padMinuteToLength: 2)
 
         let elapsed = Duration.seconds(current)
             .formatted(.time(pattern: pattern))

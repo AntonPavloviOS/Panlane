@@ -47,7 +47,7 @@ nonisolated enum ExportFixture {
     }
 
     static func tracking(first: Int, last: Int) throws -> TrackingTimeline {
-        let samples = try (first...last).map { frame in
+        let samples = try (first ... last).map { frame in
             let rect = CGRect(
                 x: CGFloat(64 + 8 * frame) / 640,
                 y: 60.0 / 360,

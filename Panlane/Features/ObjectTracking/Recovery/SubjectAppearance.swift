@@ -226,7 +226,7 @@ private extension SubjectAppearance {
         func offsets(stride: Int) -> [Int] {
             let side = SubjectAppearance.side
             // Leave a small margin so background at the edge has less influence.
-            return (0..<(side * side)).map { index in
+            return (0 ..< (side * side)).map { index in
                 let column = (index % side + 1) * width / (side + 1)
                 let row = (index / side + 1) * height / (side + 1)
                 return row * stride + column

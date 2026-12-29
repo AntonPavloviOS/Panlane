@@ -187,6 +187,7 @@ private nonisolated struct ExportSteps: VideoExporting, VideoSaving {
     var render: @Sendable (VideoExportQuality) async throws -> ExportedVideo = { _ in
         ExportedVideo()
     }
+
     var write: @Sendable (ExportedVideo) async throws -> Void = { _ in }
 
     @concurrent

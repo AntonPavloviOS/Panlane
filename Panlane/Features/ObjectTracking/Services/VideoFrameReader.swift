@@ -253,7 +253,7 @@ nonisolated struct VideoFrameReader: Sendable {
             track: track,
             outputSettings: [
                 kCVPixelBufferPixelFormatTypeKey as String:
-                    kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+                    kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
             ]
         )
     }

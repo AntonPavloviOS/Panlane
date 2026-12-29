@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Testing
+
 @testable import Panlane
 
 @Suite("Video Coordinate Mapper")
@@ -302,7 +303,7 @@ struct VideoCoordinateMapperTests {
             CGPoint(x: 39, y: 170),
             CGPoint(x: 361, y: 170),
             CGPoint(x: 200, y: 79),
-            CGPoint(x: 200, y: 261)
+            CGPoint(x: 200, y: 261),
         ]
     )
     func rejectsSelectionOutsideVideo(

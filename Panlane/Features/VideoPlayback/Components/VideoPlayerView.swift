@@ -83,7 +83,7 @@ struct VideoPlayerView: UIViewRepresentable {
                     options: [.new]
                 ) { @Sendable [weak self] _, _ in
                     self?.scheduleVideoRectUpdate()
-                }
+                },
             ]
         }
 

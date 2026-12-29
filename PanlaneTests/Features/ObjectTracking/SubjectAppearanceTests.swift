@@ -82,7 +82,7 @@ struct SubjectAppearanceTests {
     @Test("The same encoded subject maps back to display coordinates for every camera orientation")
     func orientations() throws {
         let orientations: [CGImagePropertyOrientation] = [
-            .up, .upMirrored, .left, .leftMirrored, .right, .rightMirrored, .down, .downMirrored
+            .up, .upMirrored, .left, .leftMirrored, .right, .rightMirrored, .down, .downMirrored,
         ]
         for orientation in orientations {
             let first = try Scene.frame([12], orientation: orientation)
@@ -169,9 +169,9 @@ nonisolated enum AppearanceFixture {
         let background = AppearanceFrame.Pixel(luma: 32, blue: 128, red: 128)
         var pixels = Array(repeating: background, count: 128 * 80)
         for (position, stripe) in subjects {
-            for row in 0..<24 {
-                let (blue, red): (UInt8, UInt8) = (8..<16).contains(row) ? stripe.chroma : (128, 128)
-                for column in 0..<24 {
+            for row in 0 ..< 24 {
+                let (blue, red): (UInt8, UInt8) = (8 ..< 16).contains(row) ? stripe.chroma : (128, 128)
+                for column in 0 ..< 24 {
                     let lit = (row < 12) != (column < 12)
                     pixels[(24 + row) * 128 + position + column] = AppearanceFrame.Pixel(
                         luma: lit ? 200 : 60, blue: blue, red: red
@@ -195,8 +195,8 @@ nonisolated enum AppearanceFixture {
         let background = AppearanceFrame.Pixel(luma: 32, blue: 128, red: 128)
         var pixels = Array(repeating: background, count: 128 * 80)
         for position in positions {
-            for row in 0..<size {
-                for column in 0..<size {
+            for row in 0 ..< size {
+                for column in 0 ..< size {
                     let lit = (row < size / 2) != (column < size / 2)
                     pixels[(24 + row) * 128 + position + column] = AppearanceFrame.Pixel(
                         luma: lit ? 200 : 60,

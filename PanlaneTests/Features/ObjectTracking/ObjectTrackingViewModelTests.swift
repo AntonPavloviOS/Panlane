@@ -104,7 +104,7 @@ struct ObjectTrackingViewModelTests {
             partialTrack: nil
         ),
         ObjectTrackingError.noObservations,
-        ObjectTrackingError.unsupportedOrientation
+        ObjectTrackingError.unsupportedOrientation,
     ])
     func preservesError(
         _ error: ObjectTrackingError

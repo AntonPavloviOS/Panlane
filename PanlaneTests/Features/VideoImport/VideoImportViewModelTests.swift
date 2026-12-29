@@ -12,6 +12,7 @@ import Foundation
 import PhotosUI
 import SwiftUI
 import Testing
+
 @testable import Panlane
 
 @MainActor
@@ -290,7 +291,7 @@ extension VideoImportViewModelTests {
             .missingVideoTrack,
             .videoNotPlayable,
             .invalidDuration,
-            .invalidDimensions
+            .invalidDimensions,
         ]
     )
     func retryUnavailableForInvalidVideo(
@@ -380,7 +381,7 @@ extension VideoImportViewModelTests {
             (
                 AVError.Code.fileFailedToParse,
                 VideoImportError.videoNotPlayable
-            )
+            ),
         ]
     )
     func permanentAVErrorsDisableRetry(

@@ -93,7 +93,7 @@ struct SampleVideoTests {
             SampleVideoTrack(width: 160, height: 90, frameRate: 24, frames: [box]),
             SampleVideoTrack(width: 90, height: 160, frameRate: 30, frames: [box]),
             SampleVideoTrack(width: 160, height: 90, frameRate: 30, frames: []),
-            SampleVideoTrack(width: 160, height: 90, frameRate: 30, frames: [box, box])
+            SampleVideoTrack(width: 160, height: 90, frameRate: 30, frames: [box, box]),
         ]
 
         for candidate in candidates {

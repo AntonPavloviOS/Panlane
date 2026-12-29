@@ -27,7 +27,7 @@ struct HDVideoEncoderTests {
             (30.1, 5_000_000),
             (50, 5_000_000),
             (59.97, 5_000_000),
-            (60, 5_000_000)
+            (60, 5_000_000),
         ]
 
         for (rate, bitrate) in cases {

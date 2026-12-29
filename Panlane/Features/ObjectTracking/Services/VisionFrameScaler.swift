@@ -26,7 +26,7 @@ nonisolated final class VisionFrameScaler: Sendable {
 
     init?(naturalSize: CGSize) throws {
         guard naturalSize == CGSize(width: 3840, height: 2160) ||
-                naturalSize == CGSize(width: 2160, height: 3840) else {
+            naturalSize == CGSize(width: 2160, height: 3840) else {
             return nil
         }
 
@@ -64,7 +64,7 @@ nonisolated final class VisionFrameScaler: Sendable {
         guard CVPixelBufferGetWidth(source) == width,
               CVPixelBufferGetHeight(source) == height,
               CVPixelBufferGetPixelFormatType(source) ==
-                kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange else {
+              kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange else {
             throw Failure()
         }
 
@@ -106,7 +106,7 @@ extension VisionFrameScaler {
                 kCVPixelBufferWidthKey as String: width,
                 kCVPixelBufferHeightKey as String: height,
                 kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
-                kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()
+                kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
             ]
             var pool: CVPixelBufferPool?
             var session: VTPixelTransferSession?

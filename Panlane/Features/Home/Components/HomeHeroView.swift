@@ -30,7 +30,7 @@ struct HomeHeroView: View {
                 .init(color: backgroundColor, location: 0),
                 .init(color: backgroundColor.opacity(0), location: 0.18),
                 .init(color: backgroundColor.opacity(0), location: 0.72),
-                .init(color: backgroundColor, location: 1)
+                .init(color: backgroundColor, location: 1),
             ],
             startPoint: .top,
             endPoint: .bottom

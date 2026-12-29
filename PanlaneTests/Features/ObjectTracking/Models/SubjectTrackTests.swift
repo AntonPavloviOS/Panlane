@@ -21,7 +21,7 @@ struct SubjectTrackTests {
         let samples = [
             try makeSample(at: .zero),
             try makeSample(at: CMTime(value: 1, timescale: 30)),
-            try makeSample(at: CMTime(value: 2, timescale: 30))
+            try makeSample(at: CMTime(value: 2, timescale: 30)),
         ]
 
         let track = try #require(
@@ -67,7 +67,7 @@ struct SubjectTrackTests {
         let samples = [
             try makeSample(at: .zero),
             try makeSample(at: CMTime(value: 2, timescale: 30)),
-            try makeSample(at: CMTime(value: 1, timescale: 30))
+            try makeSample(at: CMTime(value: 1, timescale: 30)),
         ]
 
         let track = SubjectTrack(
@@ -85,7 +85,7 @@ struct SubjectTrackTests {
 
         let samples = [
             try makeSample(at: frameTime, confidence: 0.9),
-            try makeSample(at: frameTime, confidence: 0.7)
+            try makeSample(at: frameTime, confidence: 0.7),
         ]
 
         let track = SubjectTrack(
@@ -102,7 +102,7 @@ struct SubjectTrackTests {
 
         let samples = [
             try makeSample(at: CMTime(value: 1, timescale: 30)),
-            try makeSample(at: CMTime(value: 20, timescale: 600))
+            try makeSample(at: CMTime(value: 20, timescale: 600)),
         ]
 
         let track = SubjectTrack(
@@ -121,7 +121,7 @@ struct SubjectTrackTests {
             try makeSample(at: CMTime(value: 1, timescale: 1)),
             try makeSample(at: CMTime(value: 2, timescale: 1)),
             try makeSample(at: CMTime(value: 4, timescale: 1)),
-            try makeSample(at: CMTime(value: 5, timescale: 1))
+            try makeSample(at: CMTime(value: 5, timescale: 1)),
         ]
 
         let track = try #require(

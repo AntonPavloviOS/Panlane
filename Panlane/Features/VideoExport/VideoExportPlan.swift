@@ -52,7 +52,7 @@ nonisolated struct VideoExportPlan: Sendable {
             trackRange.end == video.duration
         timeRange = CMTimeRange(start: start, end: end)
         let rate = Double(video.nominalFrameRate)
-        let fallbackRate = rate.isFinite && (1...240).contains(rate) ? rate : 30
+        let fallbackRate = rate.isFinite && (1 ... 240).contains(rate) ? rate : 30
         frameDuration = CMTime(seconds: 1 / fallbackRate, preferredTimescale: 120_000)
         self.preview = preview
         displaySize = bounds.size

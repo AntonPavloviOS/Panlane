@@ -74,7 +74,7 @@ nonisolated enum HDVideoEncoder {
             videoTracks: [track],
             videoSettings: [
                 kCVPixelBufferPixelFormatTypeKey as String:
-                    kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+                    kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
             ]
         )
         output.videoComposition = composition
@@ -93,11 +93,11 @@ nonisolated enum HDVideoEncoder {
             $0.dimensions(forWidth: 720) == size
         }
         guard supportedSize,
-              !isHDR, (0...1).contains(audioTrackCount),
+              !isHDR, (0 ... 1).contains(audioTrackCount),
               frameDuration.isNumeric, frameDuration > .zero else { return nil }
 
         let rate = 1 / frameDuration.seconds
-        guard (1...60).contains(rate) else { return nil }
+        guard (1 ... 60).contains(rate) else { return nil }
 
         // Keep the same bits per pixel as the original 720 × 1280 preset.
         let referenceRate = rate > 30 ? 5_000_000 : 3_000_000
@@ -108,8 +108,8 @@ nonisolated enum HDVideoEncoder {
             AVVideoHeightKey: Int(size.height),
             AVVideoCompressionPropertiesKey: [
                 AVVideoAverageBitRateKey: bitRate,
-                AVVideoExpectedSourceFrameRateKey: Int(rate.rounded())
-            ]
+                AVVideoExpectedSourceFrameRateKey: Int(rate.rounded()),
+            ],
         ]
     }
 

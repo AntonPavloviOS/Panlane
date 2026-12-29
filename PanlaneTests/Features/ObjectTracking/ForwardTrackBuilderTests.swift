@@ -91,7 +91,7 @@ struct ForwardTrackBuilderTests {
             track.samples.map(\.frameTime) == [
                 ms(0),
                 ms(200),
-                ms(360)
+                ms(360),
             ]
         )
     }
@@ -134,7 +134,7 @@ struct ForwardTrackBuilderTests {
     func reliableAtEdge() throws {
         var builder = try makeBuilder()
 
-        for index in 0..<10 {
+        for index in 0 ..< 10 {
             try builder.append(
                 at: ms(Int64(index * 40)),
                 rect: edge,
@@ -165,7 +165,7 @@ struct ForwardTrackBuilderTests {
         let scale = CMTimeScale(fps)
         let start = CMTime(value: 1, timescale: scale)
 
-        for frameIndex in 1...(fps / 5) {
+        for frameIndex in 1 ... (fps / 5) {
             let time = CMTime(
                 value: Int64(frameIndex),
                 timescale: scale
@@ -339,7 +339,7 @@ extension ForwardTrackBuilderTests {
         #expect(
             track.samples.map(\.frameTime) == [
                 ms(0),
-                ms(80)
+                ms(80),
             ]
         )
     }
