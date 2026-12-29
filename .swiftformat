@@ -1,0 +1,19 @@
+# Swift Version
+--swiftversion 6.0
+
+# Formatting Rules
+--rules indent,linebreaks,consecutiveBlankLines,trailingSpace,spaceAroundOperators,spaceAroundBraces,spaceInsideBraces,spaceAroundParens,spaceInsideParens,spaceAroundBrackets,spaceInsideBrackets,sortImports,blankLinesBetweenImports,blankLinesBetweenScopes,blankLinesAtStartOfScope,blankLinesAtEndOfScope,trailingCommas,wrap,wrapArguments
+
+# Formatting
+--indent 4
+--max-width 120
+--linebreaks lf
+--trim-whitespace always
+--import-grouping alpha
+--type-blank-lines preserve
+
+# Conditional Compilation
+--ifdef no-indent
+
+# Excluded Directories
+--exclude .build,DerivedData
