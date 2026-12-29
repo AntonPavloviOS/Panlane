@@ -48,6 +48,8 @@ nonisolated struct VideoExportService: VideoExporting {
         preview: ReframingPreview,
         quality: VideoExportQuality = .automatic
     ) async throws -> ExportedVideo {
+        let interval = PipelineInterval("ExportVideo")
+        defer { interval?.end() }
         defer { withExtendedLifetime(video) {} }
         let (session, size) = try await makeSession(
             video: video, preview: preview, quality: quality

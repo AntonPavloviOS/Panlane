@@ -38,6 +38,9 @@ nonisolated struct PhotoLibraryVideoSaver: VideoSaving {
 
     @concurrent
     func save(_ file: ExportedVideo) async throws {
+        let interval = PipelineInterval("SaveToPhotos")
+        defer { interval?.end() }
+
         // Photos reads the file asynchronously. Keep its owner alive through the transaction.
         defer { withExtendedLifetime(file) {} }
         let url = file.url

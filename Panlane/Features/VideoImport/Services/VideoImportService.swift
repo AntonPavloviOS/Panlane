@@ -18,6 +18,9 @@ nonisolated struct VideoImportService: VideoImporting {
     func importVideo(
         from item: PhotosPickerItem
     ) async throws -> ImportedVideo {
+        let interval = PipelineInterval("ImportVideo")
+        defer { interval?.end() }
+
         let file = try await VideoFileTransfer.load { completion in
             item.loadTransferable(
                 type: TemporaryVideoFile.self,

@@ -10,6 +10,7 @@ import CoreMedia
 #if targetEnvironment(simulator)
 import CoreML
 #endif
+import ImageIO
 import Vision
 
 nonisolated struct ObjectTrackingService: ObjectTracking {
@@ -19,6 +20,9 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
         in video: ImportedVideo,
         from selection: SubjectSelection
     ) async throws -> TrackingTimeline {
+        let interval = PipelineInterval("TrackSubject")
+        defer { interval?.end() }
+
         try Task.checkCancellation()
 
         let start = selection.frameTime
@@ -34,6 +38,18 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             throw ObjectTrackingError.unsupportedOrientation
         }
 
+        return try await VisionFrameScaler.withFallback(for: video.naturalSize) { scaler in
+            try await readTimeline(in: video, from: selection, orientation: orientation, scaler: scaler)
+        }
+    }
+
+    private func readTimeline(
+        in video: ImportedVideo,
+        from selection: SubjectSelection,
+        orientation: CGImagePropertyOrientation,
+        scaler: VisionFrameScaler?
+    ) async throws -> TrackingTimeline {
+        let start = selection.frameTime
         let sampler = AppearanceSampler()
         let session = try TrackingSession(selection: selection, duration: video.duration)
 
@@ -43,8 +59,9 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
                 from: video,
                 in: CMTimeRange(start: start, end: video.duration),
                 prepare: { buffer in
-                    TrackingInput(
-                        handler: ImageRequestHandler(buffer, orientation: orientation),
+                    let analysisBuffer = try scaler?.scale(buffer) ?? buffer
+                    return TrackingInput(
+                        handler: ImageRequestHandler(analysisBuffer, orientation: orientation),
                         frame: sampler.sample(buffer, orientation: orientation)
                     )
                 },

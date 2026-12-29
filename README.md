@@ -211,6 +211,24 @@ Replace the file path with the location of your video.
 
 </details>
 
+## On-Device Performance
+
+Panlane downscales 4K UHD frames to 1080p for on-device subject tracking with Vision, reducing the input pixel count by 75%. Appearance sampling and export continue to use the original video.
+
+### Benchmark Results
+
+Both builds used the same 4K HEVC clip (3840 × 2160, 59.97 fps, about 13 seconds) and a 9:16 export at 1080 × 1920. Measurements were taken on an **iPhone 17 Pro** running **iOS 27.3.1** with **Xcode 27.2**.
+
+| Metric | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Median tracking time | 9.54 s | 6.17 s | **−35.3%** |
+| Median export time | 4.42 s | 4.41 s | −0.2% |
+| Peak app memory (Debug) | 196.6 MB | 95.1 MB | **−51.6%** |
+
+Instruments recorded timings using **Profile (Release)**. Each median covers three edits after one warm-up. Export time excludes saving to Photos. Xcode recorded peak memory in a separate **Run (Debug)** session of three consecutive edits per build.
+
+[Performance profiling methodology](docs/performance.md)
+
 ## Testing & Coverage
 
 Panlane uses Swift Testing for unit and integration tests across import, playback, tracking, reframing and export.
