@@ -47,9 +47,14 @@ nonisolated struct PhotoLibraryVideoSaver: VideoSaving {
 
         // Photos reads the file asynchronously. Keep its owner alive through the transaction.
         defer { withExtendedLifetime(file) {} }
+
         let url = file.url
+        let creationDate = Date()
+
         try await PHPhotoLibrary.shared().performChanges {
-            PHAssetCreationRequest.forAsset().addResource(
+            let request = PHAssetCreationRequest.forAsset()
+            request.creationDate = creationDate
+            request.addResource(
                 with: .video,
                 fileURL: url,
                 options: nil
