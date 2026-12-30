@@ -8,10 +8,17 @@
 import SwiftUI
 
 struct PrimaryButtonStyle: ButtonStyle {
+
+    // MARK: - Private Properties
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    // MARK: - Methods
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Typography.button)
-            .foregroundStyle(Color(.onAccent))
+            .foregroundStyle(isEnabled ? Color(.onAccent) : Color(.textSecondary))
             .multilineTextAlignment(.center)
             .padding(.horizontal, Spacing.large)
             .padding(.vertical, Spacing.medium)
@@ -20,7 +27,7 @@ struct PrimaryButtonStyle: ButtonStyle {
                 minHeight: LayoutMetrics.primaryButtonMinHeight
             )
             .background(
-                Color.accentColor,
+                isEnabled ? Color.accentColor : Color(.textSecondary).opacity(0.24),
                 in: RoundedRectangle(
                     cornerRadius: LayoutMetrics.primaryButtonCornerRadius,
                     style: .continuous

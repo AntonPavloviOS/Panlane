@@ -179,6 +179,52 @@ struct ObjectTrackingViewModelTests {
         expectReady(until: video.duration)
     }
 
+    @Test("A fallback pass cannot rewind progress or publish after reset")
+    func progressDuringRetry() async throws {
+        var callbacks = service.callbacks.stream.makeAsyncIterator()
+        let (operation, reply) = try await start()
+        let callback = await callbacks.next()
+        let report = try #require(callback)
+        report(0.6)
+        report(0.1)
+        report(.nan)
+        report(1.2)
+        #expect(model.progress == 0.6)
+        report(0.7)
+        #expect(model.progress == 0.7)
+
+        model.reset()
+        report(0.9)
+        #expect(model.progress == 0)
+        reply.resume(throwing: CancellationError())
+        await operation.wait()
+    }
+
+    @Test("Only callbacks from the active request can update progress")
+    func staleProgress() async throws {
+        var callbacks = service.callbacks.stream.makeAsyncIterator()
+        let (first, oldReply) = try await start()
+        let oldCallback = await callbacks.next()
+        let oldReport = try #require(oldCallback)
+        oldReport(0.5)
+
+        let (second, newReply) = try await start()
+        #expect(model.progress == 0)
+        let newCallback = await callbacks.next()
+        let newReport = try #require(newCallback)
+        newReport(0.2)
+        oldReport(0.9)
+        #expect(model.progress == 0.2)
+
+        oldReply.resume(throwing: CancellationError())
+        newReply.resume(returning: TrackingTimeline(track: track, end: video.duration))
+        await first.wait()
+        await second.wait()
+        newReport(0.8)
+        #expect(model.progress == 0.2)
+        expectReady(until: video.duration)
+    }
+
     // MARK: - Private Methods
 
     private func start() async throws -> (
@@ -234,15 +280,18 @@ private nonisolated struct ControlledTracker: ObjectTracking {
     // MARK: - Properties
 
     let channel = AsyncStream<Reply>.makeStream()
+    let callbacks = AsyncStream<TrackingProgress>.makeStream()
 
     // MARK: - Methods
 
     @concurrent
     func trackForward(
         in video: ImportedVideo,
-        from selection: SubjectSelection
+        from selection: SubjectSelection,
+        onProgress: TrackingProgress?
     ) async throws -> TrackingTimeline {
-        try await withCheckedThrowingContinuation { reply in
+        if let onProgress { callbacks.continuation.yield(onProgress) }
+        return try await withCheckedThrowingContinuation { reply in
             channel.continuation.yield(reply)
         }
     }

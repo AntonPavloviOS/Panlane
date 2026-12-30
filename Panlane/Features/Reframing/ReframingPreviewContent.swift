@@ -75,11 +75,14 @@ struct ReframingPreviewContent: View {
         .toolbar {
             if context.canExport(layout), let preview {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(preview.aspectRatio.exportTitle, systemImage: "square.and.arrow.down") {
+                    Button(.videoExportAction) {
                         model.pause()
                         isExportPresented = true
                     }
-                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.accentColor)
+                    .foregroundStyle(Color(.onAccent))
+                    .accessibilityLabel(Text(preview.aspectRatio.exportTitle))
                     .disabled(preview.aspectRatio != aspectRatio || preparationFailed)
                 }
             }

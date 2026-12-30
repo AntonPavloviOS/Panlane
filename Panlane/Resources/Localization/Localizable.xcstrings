@@ -48,6 +48,30 @@
         }
       }
     },
+    "commonClose" : {
+      "comment" : "Closes the editor and returns home.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "commonEdit" : {
+      "comment" : "Returns to subject selection with the current video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
     "commonDone" : {
       "comment" : "Button that closes the current screen.",
       "extractionState" : "manual",
@@ -236,6 +260,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try a clearer frame or a tighter box."
+          }
+        }
+      }
+    },
+    "objectTrackingOnDevice" : {
+      "comment" : "Explains where tracking runs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processing on your device"
+          }
+        }
+      }
+    },
+    "objectTrackingPreviewTitle" : {
+      "comment" : "Navigation title for the tracking result.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
           }
         }
       }
@@ -753,6 +801,18 @@
         }
       }
     },
+    "videoExportAction" : {
+      "comment" : "Opens export settings for the selected crop.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export"
+          }
+        }
+      }
+    },
     "videoExportHeading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -770,7 +830,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your reframed video is ready."
+            "value" : "Choose your export settings."
           }
         }
       }

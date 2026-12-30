@@ -14,6 +14,7 @@ struct SubjectSelectionInstructions: View {
 
     let hasSelection: Bool
     let isAtEnd: Bool
+    let centersInstructions: Bool
 
     // MARK: - Computed Properties
 
@@ -78,7 +79,7 @@ struct SubjectSelectionInstructions: View {
         .multilineTextAlignment(.center)
         .padding(.horizontal, Spacing.xLarge)
         .frame(maxWidth: .infinity)
-        .containerRelativeFrame(.vertical) { height, _ in
+        .containerRelativeFrame(.vertical, alignment: centersInstructions ? .center : .top) { height, _ in
             min(height * 0.30, 208)
         }
         .padding(.bottom, Spacing.large)
@@ -137,7 +138,8 @@ struct SubjectSelectionInstructions: View {
 #Preview("Select subject") {
     SubjectSelectionInstructions(
         hasSelection: false,
-        isAtEnd: false
+        isAtEnd: false,
+        centersInstructions: false
     )
     .preferredColorScheme(.dark)
 }
@@ -145,7 +147,8 @@ struct SubjectSelectionInstructions: View {
 #Preview("Adjust selection") {
     SubjectSelectionInstructions(
         hasSelection: true,
-        isAtEnd: false
+        isAtEnd: false,
+        centersInstructions: false
     )
     .preferredColorScheme(.dark)
 }
@@ -153,7 +156,8 @@ struct SubjectSelectionInstructions: View {
 #Preview("Accessibility") {
     SubjectSelectionInstructions(
         hasSelection: true,
-        isAtEnd: false
+        isAtEnd: false,
+        centersInstructions: false
     )
     .environment(\.dynamicTypeSize, .accessibility5)
     .preferredColorScheme(.dark)

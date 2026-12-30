@@ -70,17 +70,7 @@ struct ReframingModeControl: View {
             }
             .pickerStyle(.inline)
         } label: {
-            HStack(spacing: 4) {
-                Text(verbatim: aspectRatio.label)
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.semibold))
-                    .accessibilityHidden(true)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 44 : 36)
-            .background(selectionColor, in: Capsule())
-            .contentShape(Rectangle())
+            segmentLabel(.reframed, title: Text(verbatim: aspectRatio.label))
         }
         .menuIndicator(.hidden)
         .accessibilityLabel(Text(.reframingPreviewFormat))
@@ -94,13 +84,24 @@ struct ReframingModeControl: View {
         Button {
             mode = value
         } label: {
-            title
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 44 : 36)
-                .background(mode == value ? selectionColor : Color.clear, in: Capsule())
-                .contentShape(Rectangle())
+            segmentLabel(value, title: title)
         }
         .accessibilityAddTraits(mode == value ? .isSelected : [])
+    }
+
+    private func segmentLabel(_ value: ReframingLayout.Mode, title: Text) -> some View {
+        HStack(spacing: Spacing.xSmall) {
+            title
+            if value == .reframed {
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? LayoutMetrics.minimumTapTarget : 36)
+        .background(mode == value ? selectionColor : Color.clear, in: Capsule())
+        .contentShape(Rectangle())
     }
 }

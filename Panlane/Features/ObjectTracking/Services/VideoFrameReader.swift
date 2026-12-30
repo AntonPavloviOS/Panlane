@@ -16,6 +16,7 @@ nonisolated struct VideoFrameReader: Sendable {
     func readFrames<Frame: Sendable>(
         from video: ImportedVideo,
         in requestedRange: CMTimeRange,
+        onProgress: TrackingProgress? = nil,
         prepare: @escaping @Sendable (CVPixelBuffer) throws -> Frame,
         onFrame: @Sendable (CMTime, Frame) async throws -> Void
     ) async throws -> CMTimeRange {
@@ -32,10 +33,7 @@ nonisolated struct VideoFrameReader: Sendable {
 
         try Task.checkCancellation()
 
-        let timeRange = try Self.readingRange(
-            requested: requestedRange,
-            track: trackRange
-        )
+        let timeRange = try Self.readingRange(requested: requestedRange, track: trackRange)
 
         let reader = try AVAssetReader(asset: asset)
         let output = makeOutput(for: track)
@@ -58,6 +56,7 @@ nonisolated struct VideoFrameReader: Sendable {
             prepare: prepare
         )
 
+        var progress = TrackingProgressLimiter(range: timeRange)
         var hasFrames = false
 
         while true {
@@ -76,6 +75,11 @@ nonisolated struct VideoFrameReader: Sendable {
 
             try await onFrame(frameTime, frame)
             hasFrames = true
+
+            if let onProgress, let value = progress.update(at: frameTime) {
+                try Task.checkCancellation()
+                await onProgress(value)
+            }
         }
 
         try Task.checkCancellation()

@@ -85,6 +85,7 @@ struct VideoExportSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(Color(.appBackground))
         .interactiveDismissDisabled(model.isBusy)
+        .sensoryFeedback(.success, trigger: model.hasSaved) { _, saved in saved }
         .onDisappear { model.cancel() }
     }
 
@@ -105,7 +106,7 @@ struct VideoExportSheet: View {
         case .requestingAccess:
             progress(.videoExportAccess)
         case .exporting:
-            ExportProgressRing(progress: model.exportProgress)
+            CircularProgressView(progress: model.exportProgress, title: .videoExportRendering)
         case .saving:
             progress(.videoExportSaving)
         case .saved(let quality, let bytes):
