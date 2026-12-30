@@ -98,9 +98,11 @@ struct VideoExportViewModelTests {
         let delayedValue = await iterator.next()
         let delayed = try #require(delayedValue)
         #expect(model.state == .exporting)
+        #expect(model.exportProgress == 0.5)
         #expect(model.canCancel)
         model.cancel()
         #expect(model.state == .ready)
+        #expect(model.exportProgress == 0)
 
         let retry = try #require(model.start(video: video, preview: preview))
         let latestValue = await iterator.next()
@@ -131,6 +133,7 @@ struct VideoExportViewModelTests {
         let replyValue = await iterator.next()
         let reply = try #require(replyValue)
         #expect(model.state == .saving)
+        #expect(model.exportProgress == 1)
         #expect(!model.hasSaved)
         #expect(!model.canCancel)
         model.cancel()
@@ -264,9 +267,11 @@ private nonisolated struct ExportSteps: VideoExporting, VideoSaving {
     func export(
         video: ImportedVideo,
         preview: ReframingPreview,
-        quality: VideoExportQuality
+        quality: VideoExportQuality,
+        progress: @escaping ExportProgress
     ) async throws -> ExportedVideo {
-        try await render(quality)
+        await progress(0.5)
+        return try await render(quality)
     }
 
     @concurrent

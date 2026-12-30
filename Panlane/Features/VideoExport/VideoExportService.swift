@@ -38,12 +38,15 @@ nonisolated final class ExportedVideo: Sendable {
     }
 }
 
+typealias ExportProgress = @MainActor @Sendable (Double) -> Void
+
 nonisolated protocol VideoExporting: Sendable {
     @concurrent
     func export(
         video: ImportedVideo,
         preview: ReframingPreview,
-        quality: VideoExportQuality
+        quality: VideoExportQuality,
+        progress: @escaping ExportProgress
     ) async throws -> ExportedVideo
 }
 
@@ -55,7 +58,8 @@ nonisolated struct VideoExportService: VideoExporting {
     func export(
         video: ImportedVideo,
         preview: ReframingPreview,
-        quality: VideoExportQuality = .automatic
+        quality: VideoExportQuality = .automatic,
+        progress: @escaping ExportProgress = { _ in }
     ) async throws -> ExportedVideo {
         let interval = PipelineInterval("ExportVideo")
         defer { interval?.end() }
@@ -74,17 +78,34 @@ nonisolated struct VideoExportService: VideoExporting {
            session.presetName == AVAssetExportPresetHEVCHighestQuality,
            let composition = session.videoComposition,
            let encoded = try await HDVideoEncoder.encode(
-               asset: session.asset, composition: composition, range: session.timeRange
+               asset: session.asset, composition: composition, range: session.timeRange,
+               progress: progress
            ) {
             output = encoded
         } else {
             try Task.checkCancellation()
             output = ExportedVideo()
+
+            let states = session.states(updateInterval: 0.1)
+
+            let observer = Task {
+                for await state in states {
+                    guard !Task.isCancelled else { return }
+
+                    if case .exporting(let value) = state {
+                        await progress(min(value.fractionCompleted, 0.99))
+                    }
+                }
+            }
+
+            defer { observer.cancel() }
+
             try await session.export(to: output.url, as: .mp4)
         }
         try Task.checkCancellation()
         try await verifySize(of: output.url, expected: size)
         try Task.checkCancellation()
+        await progress(1)
         return output
     }
 

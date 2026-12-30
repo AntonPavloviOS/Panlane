@@ -105,7 +105,7 @@ struct VideoExportSheet: View {
         case .requestingAccess:
             progress(.videoExportAccess)
         case .exporting:
-            progress(.videoExportRendering)
+            ExportProgressRing(progress: model.exportProgress)
         case .saving:
             progress(.videoExportSaving)
         case .saved(let quality, let bytes):
@@ -157,10 +157,17 @@ struct VideoExportSheet: View {
 
                 LabeledContent {
                     Picker(selection: $model.quality) {
-                        Text(.videoExportAutomatic).tag(VideoExportQuality.automatic)
-                        qualityLabel(.hd720, portraitLabel: "720p").tag(VideoExportQuality.hd720)
-                        qualityLabel(.fullHD, portraitLabel: "1080p").tag(VideoExportQuality.fullHD)
-                        qualityLabel(.ultraHD, portraitLabel: "4K").tag(VideoExportQuality.ultraHD)
+                        Text(.videoExportAutomatic)
+                            .tag(VideoExportQuality.automatic)
+
+                        Text(verbatim: "720p")
+                            .tag(VideoExportQuality.hd720)
+
+                        Text(verbatim: "1080p")
+                            .tag(VideoExportQuality.fullHD)
+
+                        Text(verbatim: "4K")
+                            .tag(VideoExportQuality.ultraHD)
                     } label: {
                         Text(.videoExportQuality)
                     }
@@ -246,14 +253,6 @@ struct VideoExportSheet: View {
             Text(title)
                 .foregroundStyle(Color(.textSecondary))
         }
-    }
-
-    private func qualityLabel(_ quality: VideoExportQuality, portraitLabel: String) -> Text {
-        guard preview.aspectRatio != .nineBySixteen,
-              let size = quality.renderSize(for: video.displaySize, aspectRatio: preview.aspectRatio) else {
-            return Text(verbatim: portraitLabel)
-        }
-        return Text(verbatim: "\(Int(size.width)) × \(Int(size.height))")
     }
 
     private func formatLabel(_ size: CGSize, bytes: Int64? = nil) -> some View {

@@ -27,7 +27,8 @@ nonisolated enum HDVideoEncoder {
     static func encode(
         asset: AVAsset,
         composition: AVVideoComposition,
-        range: CMTimeRange
+        range: CMTimeRange,
+        progress: @escaping ExportProgress = { _ in }
     ) async throws -> ExportedVideo? {
         try Task.checkCancellation()
         let trackID = composition.sourceTrackIDForFrameTiming
@@ -66,7 +67,10 @@ nonisolated enum HDVideoEncoder {
             audio = nil
         }
 
-        try await write(reader: reader, writer: writer, video: (frames, picture), audio: audio)
+        try await write(
+            reader: reader, writer: writer, video: (frames, picture), audio: audio,
+            progress: progress
+        )
         return file
     }
 
@@ -149,7 +153,8 @@ nonisolated enum HDVideoEncoder {
         reader: AVAssetReader,
         writer: AVAssetWriter,
         video: sending (Provider, Receiver),
-        audio: (Provider, Receiver)?
+        audio: (Provider, Receiver)?,
+        progress: @escaping ExportProgress
     ) async throws {
         defer {
             if reader.status == .reading { reader.cancelReading() }
@@ -161,7 +166,8 @@ nonisolated enum HDVideoEncoder {
         writer.startSession(atSourceTime: reader.timeRange.start)
 
         // Both inputs need to make progress while the writer interleaves their samples.
-        async let picture: Void = transfer(video)
+        let range = reader.timeRange
+        async let picture: Void = transfer(video, range: range, progress: progress)
         if let audio { try await transfer(audio) }
         try await picture
         try Task.checkCancellation()
@@ -177,16 +183,28 @@ nonisolated enum HDVideoEncoder {
         }
     }
 
-    private static func transfer(_ stream: (Provider, Receiver)) async throws {
+    private static func transfer(
+        _ stream: (Provider, Receiver),
+        range: CMTimeRange? = nil,
+        progress: ExportProgress? = nil
+    ) async throws {
         let (provider, receiver) = stream
         defer { receiver.finish() }
         var hasSamples = false
+        var lastProgress = 0.0
         while true {
             try Task.checkCancellation()
             guard let sample = try await provider.next() else { break }
             try Task.checkCancellation()
             try await receiver.append(sample)
             hasSamples = true
+            if let range, let progress, range.duration.seconds > 0 {
+                let fraction = (sample.presentationTimeStamp - range.start).seconds / range.duration.seconds
+                if fraction.isFinite, fraction - lastProgress >= 0.01 {
+                    lastProgress = min(fraction, 0.99)
+                    await progress(lastProgress)
+                }
+            }
         }
         guard hasSamples else { throw VideoExportError.unsupportedExport }
     }
