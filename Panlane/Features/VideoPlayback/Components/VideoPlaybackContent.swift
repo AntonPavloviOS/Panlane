@@ -41,9 +41,20 @@ struct VideoPlaybackContent<Overlay: View>: View {
             }
             .modifier(PlaybackViewport(model: model, layout: layout))
             .overlay {
-                if layout.mode == .original,
-                   let mapper = VideoCoordinateMapper(videoRect: videoRect) {
-                    makeOverlay(mapper)
+                if layout.mode == .original, !videoRect.isEmpty {
+                    GeometryReader { geometry in
+                        let rect = AVMakeRect(
+                            aspectRatio: model.video.displaySize,
+                            insideRect: CGRect(
+                                origin: .zero,
+                                size: geometry.size
+                            )
+                        )
+
+                        if let mapper = VideoCoordinateMapper(videoRect: rect) {
+                            makeOverlay(mapper)
+                        }
+                    }
                 }
             }
             .overlay {
