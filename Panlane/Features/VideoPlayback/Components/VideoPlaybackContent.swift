@@ -161,6 +161,7 @@ private struct CropPane: ViewModifier {
             .position(x: frame.midX, y: frame.midY)
             .frame(width: size.width, height: size.height)
             .clipped()
+            .contentShape(Rectangle())
     }
 }
 
