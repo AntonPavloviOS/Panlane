@@ -8,6 +8,10 @@ Panlane follows a subject you select and reframes your video for **9:16, 4:5 or 
 
 [Development Roadmap](https://github.com/users/AntonPavloviOS/projects/2) · [Releases](https://github.com/AntonPavloviOS/Panlane/releases) · [CI Pipeline](https://github.com/AntonPavloviOS/Panlane/actions) · [Code Coverage](https://codecov.io/gh/AntonPavloviOS/Panlane)
 
+[![Panlane keeps a motocross rider in frame as the aspect ratio changes](docs/assets/Panlane-Preview.gif)](https://youtu.be/p6PaB9rBKpU)
+
+[Watch the full demo on YouTube](https://youtu.be/p6PaB9rBKpU)
+
 ## Overview
 
 A fixed center crop can cut a moving subject out of the shot. Panlane uses Apple Vision to track the subject forward from the frame you choose. It turns those positions into a smooth camera path for the selected aspect ratio.
