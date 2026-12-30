@@ -39,6 +39,7 @@ final class VideoExportViewModel {
     // MARK: - Properties
 
     private(set) var state: State = .ready
+    private(set) var exportProgress = 0.0
 
     var quality: VideoExportQuality = .automatic
 
@@ -49,6 +50,9 @@ final class VideoExportViewModel {
 
     @ObservationIgnored
     private var operation: Task<Void, Never>?
+
+    @ObservationIgnored
+    private var generation = 0
 
     // MARK: - Computed Properties
 
@@ -85,6 +89,9 @@ final class VideoExportViewModel {
     func start(video: ImportedVideo, preview: ReframingPreview) -> Operation? {
         guard !isBusy, !hasSaved else { return nil }
         let requested = quality
+        generation += 1
+        let currentGeneration = generation
+        exportProgress = 0
         state = .requestingAccess
 
         let task = Task { [weak self, library, exporter] in
@@ -104,13 +111,18 @@ final class VideoExportViewModel {
                 self?.state = .exporting
                 let file = try await exporter.export(
                     video: video, preview: preview, quality: requested
-                )
+                ) { [weak self] value in
+                    guard let self, self.generation == currentGeneration,
+                          self.state == .exporting, value.isFinite else { return }
+                    self.exportProgress = max(self.exportProgress, min(max(value, 0), 1))
+                }
                 try Task.checkCancellation()
                 let bytes = await file.byteCount()
                 try Task.checkCancellation()
 
                 // Once the file is handed to Photos, wait for its definitive result.
                 guard let self else { return }
+                self.exportProgress = 1
                 self.state = .saving
                 try await library.save(file)
                 self.state = .saved(quality: requested, byteCount: bytes)
@@ -126,6 +138,8 @@ final class VideoExportViewModel {
 
     func cancel() {
         guard canCancel else { return }
+        generation += 1
+        exportProgress = 0
         operation?.cancel()
         operation = nil
         state = .ready
