@@ -104,20 +104,27 @@ private struct PlaybackViewport: ViewModifier {
     // MARK: - Private Methods
 
     private func panes(_ content: Content, frames: ReframingLayout.Frames) -> some View {
-        HStack(spacing: Spacing.small) {
-            if let center = frames.center {
-                // Both layers use the same player, audio and transport controls.
+        let isComparing = frames.center != nil
+
+        return HStack(spacing: isComparing ? Spacing.small : 0) {
+            if ReframingLayout.Context(source: model.video.source).allowsComparison {
+                // Keep the sample's second layer attached to the shared player between mode changes.
+                let center = frames.center ?? CGRect(origin: .zero, size: frames.pane)
                 VideoPlayerView(player: model.player) { _ in }
-                    .modifier(CropPane(frame: center, size: frames.pane))
+                    .modifier(CropPane(frame: center, size: isComparing ? frames.pane : .zero))
                     .overlay(alignment: .top) {
-                        caption(Text(.reframingPreviewCenter))
+                        if isComparing {
+                            caption(Text(.reframingPreviewCenter))
+                        }
                     }
+                    .allowsHitTesting(isComparing)
+                    .accessibilityHidden(!isComparing)
             }
 
             content
                 .modifier(CropPane(frame: frames.player, size: frames.pane))
                 .overlay(alignment: .top) {
-                    if frames.center != nil {
+                    if isComparing {
                         caption(Text(.reframingPreviewAuto))
                     }
                 }
