@@ -9,43 +9,15 @@ import CoreTransferable
 import Foundation
 import UniformTypeIdentifiers
 
-nonisolated final class TemporaryVideoFile: Transferable {
-
-    // MARK: - Properties
-
-    let url: URL
+nonisolated struct TemporaryVideoFile: Transferable {
 
     // MARK: - Private Properties
 
-    private let directoryURL: URL
+    private let workspace: TemporaryVideoStore.Workspace
 
-    // MARK: - Lifecycle
+    // MARK: - Computed Properties
 
-    private init(fileExtension: String) throws {
-        let fileManager = FileManager.default
-        let name = "Panlane-\(UUID().uuidString)"
-
-        let directory = fileManager.temporaryDirectory
-            .appending(path: name, directoryHint: .isDirectory)
-
-        try fileManager.createDirectory(
-            at: directory,
-            withIntermediateDirectories: false
-        )
-
-        var destination = directory.appending(path: name)
-
-        if !fileExtension.isEmpty {
-            destination.appendPathExtension(fileExtension)
-        }
-
-        self.directoryURL = directory
-        self.url = destination
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: directoryURL)
-    }
+    var url: URL { workspace.url }
 
     // MARK: - Transferable
 
@@ -69,18 +41,14 @@ nonisolated final class TemporaryVideoFile: Transferable {
     @concurrent
     static func create(
         fileExtension: String,
+        store: TemporaryVideoStore = .shared,
         write: @Sendable (URL) throws -> Void
     ) async throws -> TemporaryVideoFile {
+        let workspace = try await store.makeWorkspace(fileExtension: fileExtension)
+        try Task.checkCancellation()
+        try write(workspace.url)
         try Task.checkCancellation()
 
-        let file = try TemporaryVideoFile(
-            fileExtension: fileExtension
-        )
-
-        try write(file.url)
-
-        try Task.checkCancellation()
-
-        return file
+        return TemporaryVideoFile(workspace: workspace)
     }
 }
