@@ -34,7 +34,7 @@ struct VideoExportViewModelTests {
         let steps = ExportSteps(
             render: { quality in
                 #expect(quality == .ultraHD)
-                let file = ExportedVideo()
+                let file = try await ExportedVideo()
                 try Data(repeating: 1, count: 12_345).write(to: file.url)
                 return file
             },
@@ -68,7 +68,7 @@ struct VideoExportViewModelTests {
             allowed: false,
             render: { _ in
                 Issue.record("Unexpected render")
-                return ExportedVideo()
+                return try await ExportedVideo()
             },
             write: { _ in Issue.record("Unexpected save") }
         )
@@ -82,13 +82,19 @@ struct VideoExportViewModelTests {
 
     @Test("A cancelled renderer cannot deliver its stale file after a retry")
     func cancelAndRetry() async throws {
-        let gate = AsyncStream<CheckedContinuation<ExportedVideo, Never>>.makeStream()
+        let gate = AsyncStream<CheckedContinuation<Void, Never>>.makeStream()
+        let rendered = SavedFiles()
         let saved = SavedFiles()
         let steps = ExportSteps(
             render: { _ in
+                defer { gate.continuation.finish() }
+                let file = try await ExportedVideo()
+                try Data([1]).write(to: file.url)
+                await rendered.record(file.url)
                 await withCheckedContinuation { reply in
                     gate.continuation.yield(reply)
                 }
+                return file
             },
             write: { file in await saved.record(file.url) }
         )
@@ -107,15 +113,20 @@ struct VideoExportViewModelTests {
         let retry = try #require(model.start(video: video, preview: preview))
         let latestValue = await iterator.next()
         let latest = try #require(latestValue)
-        let expected = ExportedVideo()
-        latest.resume(returning: expected)
+        latest.resume()
         await retry.wait()
-        delayed.resume(returning: ExportedVideo())
+        delayed.resume()
         await first.wait()
 
         #expect(model.hasSaved)
+        let outputs = await rendered.urls
+        try #require(outputs.count == 2)
         let urls = await saved.urls
-        #expect(urls == [expected.url])
+        #expect(urls == [outputs[1]])
+        for output in outputs {
+            let directory = output.deletingLastPathComponent()
+            #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
+        }
     }
 
     @Test("A Photos transaction cannot be duplicated or cancelled after handoff")
@@ -151,7 +162,7 @@ struct VideoExportViewModelTests {
         let partials = SavedFiles()
         let steps = ExportSteps(
             render: { _ in
-                let file = ExportedVideo()
+                let file = try await ExportedVideo()
                 defer { withExtendedLifetime(file) {} }
 
                 try Data([1]).write(to: file.url)
@@ -169,6 +180,8 @@ struct VideoExportViewModelTests {
         let urls = await partials.urls
         let url = try #require(urls.first)
         #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
+        let directory = url.deletingLastPathComponent()
+        #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
     }
 
     @Test("A failed Photos write releases the MP4 without requiring a retry")
@@ -176,7 +189,7 @@ struct VideoExportViewModelTests {
         let attempts = SavedFiles()
         let steps = ExportSteps(
             render: { _ in
-                let file = ExportedVideo()
+                let file = try await ExportedVideo()
                 try Data([2]).write(to: file.url)
                 return file
             },
@@ -194,6 +207,8 @@ struct VideoExportViewModelTests {
         let urls = await attempts.urls
         let url = try #require(urls.first)
         #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
+        let directory = url.deletingLastPathComponent()
+        #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
     }
 
     @Test("Rendering errors do not reach Photos")
@@ -251,7 +266,7 @@ private nonisolated struct ExportSteps: VideoExporting, VideoSaving {
 
     var allowed = true
     var render: @Sendable (VideoExportQuality) async throws -> ExportedVideo = { _ in
-        ExportedVideo()
+        try await ExportedVideo()
     }
 
     var write: @Sendable (ExportedVideo) async throws -> Void = { _ in }

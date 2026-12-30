@@ -13,7 +13,7 @@ struct PanlaneApp: App {
         WindowGroup {
             HomeScreen()
                 .task(priority: .utility) {
-                    await TemporaryVideoCleanup.shared.runOnce()
+                    await TemporaryVideoStore.shared.cleanUpOnce()
                 }
         }
     }

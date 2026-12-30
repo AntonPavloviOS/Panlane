@@ -42,7 +42,8 @@ nonisolated enum HDVideoEncoder {
             audioTrackCount: audioTracks.count
         ) else { return nil }
 
-        let file = ExportedVideo()
+        let file = try await ExportedVideo()
+        try Task.checkCancellation()
         let reader = try AVAssetReader(asset: asset)
         let writer = try AVAssetWriter(outputURL: file.url, fileType: .mp4)
         reader.timeRange = range

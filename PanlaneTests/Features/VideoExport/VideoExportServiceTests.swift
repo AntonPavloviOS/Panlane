@@ -138,13 +138,15 @@ struct VideoExportServiceTests {
     }
 
     @Test("Discarding an export removes only its temporary file")
-    func cleanup() throws {
-        let other = ExportedVideo()
+    func cleanup() async throws {
+        let other = try await ExportedVideo()
         defer { withExtendedLifetime(other) {} }
         try Data([1]).write(to: other.url)
-        let discarded = try discardFile()
+        let discarded = try await discardFile()
         #expect(discarded != other.url)
         #expect(!FileManager.default.fileExists(atPath: discarded.path(percentEncoded: false)))
+        let directory = discarded.deletingLastPathComponent()
+        #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
         #expect(FileManager.default.fileExists(atPath: other.url.path(percentEncoded: false)))
     }
 
@@ -193,8 +195,8 @@ struct VideoExportServiceTests {
         try await Self.checkMarker(in: file.url, ratio: ratio)
     }
 
-    private func discardFile() throws -> URL {
-        let output = ExportedVideo()
+    private func discardFile() async throws -> URL {
+        let output = try await ExportedVideo()
         try Data([2]).write(to: output.url)
         return output.url
     }

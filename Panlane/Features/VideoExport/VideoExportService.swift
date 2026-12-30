@@ -13,18 +13,20 @@ nonisolated enum VideoExportError: Error, Equatable {
     case unsupportedExport
 }
 
-/// Owns a single private output. Dropping a failed or cancelled export also removes partial data.
-nonisolated final class ExportedVideo: Sendable {
+nonisolated struct ExportedVideo: Sendable {
 
-    // MARK: - Properties
+    // MARK: - Private Properties
 
-    let url = FileManager.default.temporaryDirectory
-        .appending(path: "Panlane-\(UUID().uuidString).mp4")
+    private let workspace: TemporaryVideoStore.Workspace
+
+    // MARK: - Computed Properties
+
+    var url: URL { workspace.url }
 
     // MARK: - Initialization
 
-    deinit {
-        try? FileManager.default.removeItem(at: url)
+    init(store: TemporaryVideoStore = .shared) async throws {
+        workspace = try await store.makeWorkspace(fileExtension: "mp4")
     }
 
     // MARK: - Methods
@@ -65,7 +67,6 @@ nonisolated struct VideoExportService: VideoExporting {
         defer { interval?.end() }
         defer { withExtendedLifetime(video) {} }
 
-        await TemporaryVideoCleanup.shared.runOnce()
         try Task.checkCancellation()
 
         let (session, size) = try await makeSession(
@@ -84,7 +85,8 @@ nonisolated struct VideoExportService: VideoExporting {
             output = encoded
         } else {
             try Task.checkCancellation()
-            output = ExportedVideo()
+            output = try await ExportedVideo()
+            try Task.checkCancellation()
 
             let states = session.states(updateInterval: 0.1)
 
