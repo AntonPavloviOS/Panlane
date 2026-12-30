@@ -45,7 +45,7 @@ struct AboutSheet: View {
                 .padding(.vertical, Spacing.small)
                 .background(Color(.appBackground))
         }
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.fraction(0.42), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color(.appBackground))
     }

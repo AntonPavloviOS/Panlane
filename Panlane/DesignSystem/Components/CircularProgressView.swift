@@ -1,17 +1,18 @@
 //
-//  ExportProgressRing.swift
+//  CircularProgressView.swift
 //  Panlane
 //
-//  Created by Anton on 12/29/26.
+//  Created by Anton on 12/30/26.
 //
 
 import SwiftUI
 
-struct ExportProgressRing: View {
+struct CircularProgressView: View {
 
     // MARK: - Properties
 
     let progress: Double
+    let title: LocalizedStringResource
 
     // MARK: - Body
 
@@ -41,12 +42,12 @@ struct ExportProgressRing: View {
             }
             .frame(width: 132, height: 132)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(.videoExportRendering))
+            .accessibilityLabel(Text(title))
             .accessibilityValue(
                 Text(progress, format: .percent.precision(.fractionLength(0)))
             )
 
-            Text(.videoExportRendering)
+            Text(title)
                 .font(.headline)
                 .accessibilityHidden(true)
         }

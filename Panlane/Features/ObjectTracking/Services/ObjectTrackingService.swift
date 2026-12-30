@@ -20,7 +20,8 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
     @concurrent
     func trackForward(
         in video: ImportedVideo,
-        from selection: SubjectSelection
+        from selection: SubjectSelection,
+        onProgress: TrackingProgress? = nil
     ) async throws -> TrackingTimeline {
         let interval = PipelineInterval("TrackSubject")
         defer { interval?.end() }
@@ -41,7 +42,13 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
         }
 
         return try await VisionFrameScaler.withFallback(for: video.naturalSize) { scaler in
-            try await readTimeline(in: video, from: selection, orientation: orientation, scaler: scaler)
+            try await readTimeline(
+                in: video,
+                from: selection,
+                orientation: orientation,
+                scaler: scaler,
+                onProgress: onProgress
+            )
         }
     }
 
@@ -51,7 +58,8 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
         in video: ImportedVideo,
         from selection: SubjectSelection,
         orientation: CGImagePropertyOrientation,
-        scaler: VisionFrameScaler?
+        scaler: VisionFrameScaler?,
+        onProgress: TrackingProgress?
     ) async throws -> TrackingTimeline {
         let start = selection.frameTime
         let sampler = AppearanceSampler()
@@ -62,6 +70,7 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             range = try await VideoFrameReader().readFrames(
                 from: video,
                 in: CMTimeRange(start: start, end: video.duration),
+                onProgress: onProgress,
                 prepare: { buffer in
                     let analysisBuffer = try scaler?.scale(buffer) ?? buffer
                     return TrackingInput(

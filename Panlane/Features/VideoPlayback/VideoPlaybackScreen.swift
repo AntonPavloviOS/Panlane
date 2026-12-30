@@ -17,6 +17,7 @@ struct VideoPlaybackScreen: View {
 
     // MARK: - Private Properties
 
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var viewModel: VideoPlaybackViewModel?
@@ -31,6 +32,19 @@ struct VideoPlaybackScreen: View {
         }
 
         return true
+    }
+
+    private var isPreview: Bool {
+        if case .ready = tracking.state { return true }
+        return false
+    }
+
+    private var navigationTitleResource: LocalizedStringResource {
+        switch tracking.state {
+        case .idle: .videoPlaybackTitle
+        case .ready: .objectTrackingPreviewTitle
+        case .analyzing, .failed: .objectTrackingTitle
+        }
     }
 
     private var actionTitle: LocalizedStringResource {
@@ -63,12 +77,22 @@ struct VideoPlaybackScreen: View {
                 }
             }
         }
-        .navigationTitle(
-            showsTracking
-                ? Text(.objectTrackingTitle)
-                : Text(.videoPlaybackTitle)
-        )
+        .navigationTitle(Text(navigationTitleResource))
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(isPreview)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(navigationTitleResource)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if isPreview {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(.commonClose, systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                }
+            }
+        }
         .toolbarVisibility(.visible, for: .navigationBar)
         .task {
             if viewModel == nil {
@@ -125,7 +149,8 @@ struct VideoPlaybackScreen: View {
 
             SubjectSelectionInstructions(
                 hasSelection: selection != nil,
-                isAtEnd: model.state == .ended
+                isAtEnd: model.state == .ended,
+                centersInstructions: !video.isLandscape
             )
 
             selectionActionButton(model)

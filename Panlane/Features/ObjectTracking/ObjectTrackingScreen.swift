@@ -25,13 +25,24 @@ struct ObjectTrackingScreen: View {
                 EmptyView()
 
             case .analyzing:
-                ProgressView {
-                    Text(.objectTrackingAnalyzing)
+                VStack(spacing: Spacing.medium) {
+                    Spacer(minLength: 0)
+                    CircularProgressView(progress: tracking.progress, title: .objectTrackingAnalyzing)
+                    Text(.objectTrackingOnDevice)
+                        .font(.subheadline)
+                        .foregroundStyle(Color(.textSecondary))
+                    Spacer(minLength: 0)
+                    Button(action: close) {
+                        Text(.commonCancel)
+                            .frame(maxWidth: .infinity, minHeight: LayoutMetrics.minimumTapTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color(.textSecondary))
+                    .padding(.bottom, Spacing.xxLarge)
                 }
-                .controlSize(.large)
-                .tint(Color.accentColor)
                 .multilineTextAlignment(.center)
-                .padding()
+                .padding(.horizontal, Spacing.xLarge)
 
             case .ready(let timeline):
                 preview(timeline)
@@ -47,8 +58,8 @@ struct ObjectTrackingScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if case .ready = tracking.state {
-                    Button(.commonDone, action: close)
-                } else {
+                    Button(.commonEdit, action: close)
+                } else if !tracking.isAnalyzing {
                     Button(.commonCancel, action: close)
                 }
             }
