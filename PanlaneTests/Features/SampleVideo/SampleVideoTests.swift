@@ -34,21 +34,23 @@ struct SampleVideoTests {
         let sample = try await SampleVideo.load()
         let video = sample.video
         let tracking = sample.tracking
+        let frameRate: Int32 = 60
         let context = ReframingLayout.Context(source: video.source)
 
         #expect(context == .demo)
         #expect(video.url.lastPathComponent == "PanlaneDrive.mp4")
         #expect(video.displaySize == CGSize(width: 1920, height: 1080))
         #expect(video.duration == CMTime(value: 9, timescale: 1))
+        #expect(abs(video.nominalFrameRate - Float(frameRate)) < 0.01)
         #expect(tracking.start == .zero)
         #expect(tracking.end == video.duration)
         #expect(tracking.endReason == .videoEnd)
-        #expect(tracking.track.samples.count == 270)
+        #expect(tracking.track.samples.count == 9 * Int(frameRate))
         #expect(tracking.rect(at: .zero) == tracking.track.selection.normalizedRect)
         #expect(tracking.rect(at: tracking.end) == nil)
 
         for (index, sample) in tracking.track.samples.enumerated() {
-            #expect(sample.frameTime == CMTime(value: Int64(index), timescale: 30))
+            #expect(sample.frameTime == CMTime(value: Int64(index), timescale: frameRate))
         }
     }
 
