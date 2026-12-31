@@ -94,6 +94,60 @@ struct VideoExportPlanTests {
         #expect(count == 1)
     }
 
+    @Test("Five minutes of identical crop positions produce one instruction off center")
+    func longStationaryTrack() throws {
+        let end = RecoveryFixture.time(300_000)
+        let video = ExportFixture.video(size: CGSize(width: 1920, height: 1080), frameCount: 7500)
+        let tracking = try RecoveryFixture.pass(from: 0, until: 300_000, center: 0.37, reason: .videoEnd)
+        let preview = try #require(ReframingPreview(tracking: tracking, video: video, videoTrackEnd: end))
+        let range = CMTimeRange(start: .zero, end: end)
+        let plan = try #require(
+            VideoExportPlan(video: video, preview: preview, trackRange: range, quality: .fullHD)
+        )
+        #expect(preview.motionRange.end == tracking.track.samples.last?.frameTime)
+        #expect(preview.motionRanges.first?.duration == .zero)
+        #expect(plan.transform(at: RecoveryFixture.time(273_215)) == plan.transform(at: .zero))
+        var count = 0
+        try plan.forEachRamp { interval, start, finish in
+            #expect(interval == range)
+            #expect(start == finish)
+            count += 1
+        }
+        #expect(count == 1)
+    }
+
+    @Test("A pan between two holds keeps both the movement and the stationary boundaries")
+    func holdAndPan() throws {
+        let first = try RecoveryFixture.pass(from: 0, until: 2000, center: 0.37)
+        let last = try RecoveryFixture.pass(from: 2000, until: 8000, center: 0.64)
+        let track = try #require(
+            SubjectTrack(selection: first.track.selection, samples: first.track.samples + last.track.samples)
+        )
+        let video = RecoveryFixture.video
+        let end = RecoveryFixture.videoEnd
+        let timeline = TrackingTimeline(track: track, end: end, endReason: .videoEnd)
+        let preview = try #require(ReframingPreview(tracking: timeline, video: video, videoTrackEnd: end))
+        let range = CMTimeRange(start: .zero, end: end)
+        let plan = try #require(VideoExportPlan(video: video, preview: preview, trackRange: range))
+        #expect(plan.transform(at: .zero) == plan.transform(at: RecoveryFixture.time(1000)))
+        #expect(plan.transform(at: end) == plan.transform(at: RecoveryFixture.time(6789)))
+        #expect(plan.transform(at: .zero) != plan.transform(at: end))
+        var cursor = range.start
+        var moved = false
+        try plan.forEachRamp { interval, start, finish in
+            #expect(interval.start == cursor)
+            #expect(interval.duration > .zero)
+            if start != finish {
+                moved = true
+                #expect(interval.start >= RecoveryFixture.time(1000))
+                #expect(interval.end <= RecoveryFixture.time(5000))
+            }
+            cursor = interval.end
+        }
+        #expect(moved)
+        #expect(cursor == end)
+    }
+
     @Test("Frame timing fallback", arguments: [Float(0), 24, 25, 29.97, 30, 59.94, 60])
     func frameTiming(rate: Float) throws {
         let plan = try makePlan(ExportFixture.video(rate: rate))

@@ -7,13 +7,22 @@
 
 import CoreGraphics
 import CoreMedia
+import Foundation
 import ImageIO
+import os
 import Vision
 #if targetEnvironment(simulator)
 import CoreML
 #endif
 
 nonisolated struct ObjectTrackingService: ObjectTracking {
+
+    // MARK: - Static Properties
+
+    private static let events = OSSignposter(
+        subsystem: Bundle.main.bundleIdentifier ?? "Panlane",
+        category: "PanlaneVision"
+    )
 
     // MARK: - Methods
 
@@ -62,26 +71,37 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
         onProgress: TrackingProgress?
     ) async throws -> TrackingTimeline {
         let start = selection.frameTime
-        let sampler = AppearanceSampler()
-        let session = try TrackingSession(selection: selection, duration: video.duration)
+        let session = try TrackingSession(selection: selection)
+        var tracking = AutomaticTracking(
+            selection: selection,
+            duration: video.duration,
+            warmupFrames: session.warmupFrames
+        )
 
         let range: CMTimeRange
         do {
             range = try await VideoFrameReader().readFrames(
                 from: video,
                 in: CMTimeRange(start: start, end: video.duration),
+                state: &tracking,
                 onProgress: onProgress,
-                prepare: { buffer in
-                    let analysisBuffer = try scaler?.scale(buffer) ?? buffer
-                    return TrackingInput(
-                        handler: ImageRequestHandler(analysisBuffer, orientation: orientation),
-                        frame: sampler.sample(buffer, orientation: orientation)
-                    )
-                },
-                onFrame: { time, input in
-                    if try await session.process(input, at: time) {
-                        sampler.requestNext()
+                prepare: { tracking, time, buffer -> AutomaticTracking.PreparedFrame<ImageRequestHandler>? in
+                    try tracking.prepare(at: time) {
+                        AppearanceFrame(buffer: buffer, orientation: orientation)
+                    } makeHandler: {
+                        let analysisBuffer = try scaler?.scale(buffer) ?? buffer
+                        return ImageRequestHandler(analysisBuffer, orientation: orientation)
                     }
+                },
+                onFrame: { tracking, time, input in
+                    let observation = try await session.perform(input)
+                    try Task.checkCancellation()
+                    try tracking.append(
+                        at: time,
+                        rect: observation.rect,
+                        confidence: observation.confidence,
+                        frame: input.appearance
+                    )
                 }
             )
         } catch VideoFrameReaderError.invalidTimeRange {
@@ -90,62 +110,51 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             throw ObjectTrackingError.noObservations
         }
 
-        return try await session.finish(at: range.end)
+        let result = try tracking.finish(at: range.end)
+        let prepared = tracking.preparedFrames
+        let skipped = tracking.skippedFrames
+        Self.events.emitEvent(
+            "VisionFrameCounts",
+            "prepared=\(prepared, privacy: .public) skipped=\(skipped, privacy: .public)"
+        )
+        return result
     }
 }
 
 // MARK: - Tracking Session
 
-private nonisolated struct TrackingInput: Sendable {
-    let handler: ImageRequestHandler
-    let frame: AppearanceFrame?
-}
-
 private actor TrackingSession {
+
+    // MARK: - Properties
+
+    nonisolated let warmupFrames: Int
 
     // MARK: - Private Properties
 
     private var request: TrackObjectRequest
-    private var tracking: AutomaticTracking
 
     // MARK: - Initialization
 
-    init(selection: SubjectSelection, duration: CMTime) throws {
+    init(selection: SubjectSelection) throws {
         let initial = try Self.makeRequest(for: selection)
         request = initial
-        tracking = AutomaticTracking(
-            selection: selection,
-            duration: duration,
-            warmupFrames: max(1, Int(initial.minimumLatencyFrameCount))
-        )
+        warmupFrames = max(1, Int(initial.minimumLatencyFrameCount))
     }
 
     // MARK: - Methods
 
-    func process(_ input: TrackingInput, at time: CMTime) async throws -> Bool {
-        switch try tracking.action(for: input.frame, at: time) {
-        case .skip:
-            return tracking.needsNextSample(after: time)
-        case .restart(let subject):
+    func perform(
+        _ input: AutomaticTracking.PreparedFrame<ImageRequestHandler>
+    ) async throws -> (rect: CGRect?, confidence: Float) {
+        try Task.checkCancellation()
+        if let subject = input.restart {
             request = try Self.makeRequest(for: subject)
-        case .track:
-            break
         }
-
-        try Task.checkCancellation()
         let observation: DetectedObjectObservation? = try await input.handler.perform(request)
-        try Task.checkCancellation()
-        try tracking.append(
-            at: time,
-            rect: observation.map { VisionObservationMapper.normalizedVideoRect(from: $0) },
-            confidence: observation?.confidence ?? 0,
-            frame: input.frame
+        return (
+            observation.map { VisionObservationMapper.normalizedVideoRect(from: $0) },
+            observation?.confidence ?? 0
         )
-        return tracking.needsNextSample(after: time)
-    }
-
-    func finish(at end: CMTime) throws -> TrackingTimeline {
-        try tracking.finish(at: end)
     }
 
     // MARK: - Private Methods

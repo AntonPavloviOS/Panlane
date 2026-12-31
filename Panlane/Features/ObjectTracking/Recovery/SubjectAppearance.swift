@@ -86,14 +86,16 @@ nonisolated struct SubjectAppearance: Sendable {
         var matches: [Match] = []
         for percent in [100, 82, 122] {
             let scaled = size.scaled(by: percent)
-            let candidates = try scan(frame, size: scaled)
+            guard scaled.width <= frame.width, scaled.height <= frame.height else { continue }
+            let offsets = scaled.offsets(stride: frame.width)
+            let candidates = try scan(frame, size: scaled, offsets: offsets)
             guard let best = candidates.min(by: { $0.cost < $1.cost }) else { continue }
-            let local = refine(best, in: frame)
+            let local = refine(best, in: frame, offsets: offsets)
             matches.append(local)
 
             let others = candidates.lazy.filter { $0.box.isSeparate(from: local.box) }
             if let alternate = others.min(by: { $0.cost < $1.cost }) {
-                matches.append(refine(alternate, in: frame))
+                matches.append(refine(alternate, in: frame, offsets: offsets))
             }
         }
 
@@ -112,9 +114,7 @@ nonisolated struct SubjectAppearance: Sendable {
 
     // MARK: - Private Methods
 
-    private func scan(_ frame: AppearanceFrame, size: Size) throws -> [Match] {
-        guard size.width <= frame.width, size.height <= frame.height else { return [] }
-        let offsets = size.offsets(stride: frame.width)
+    private func scan(_ frame: AppearanceFrame, size: Size, offsets: [Int]) throws -> [Match] {
         let right = frame.width - size.width
         let bottom = frame.height - size.height
         var candidates: [Match] = []
@@ -141,16 +141,15 @@ nonisolated struct SubjectAppearance: Sendable {
         return score
     }
 
-    private func refine(_ match: Match, in frame: AppearanceFrame) -> Match {
+    private func refine(_ match: Match, in frame: AppearanceFrame, offsets: [Int]) -> Match {
         let size = match.box.size
-        let offsets = size.offsets(stride: frame.width)
         var best = match
         var stepX = max(1, size.stepX / 2)
         var stepY = max(1, size.stepY / 2)
         while true {
             let origin = best.box
             for dx in [-stepX, 0, stepX] {
-                for dy in [-stepY, 0, stepY] {
+                for dy in [-stepY, 0, stepY] where dx != 0 || dy != 0 {
                     let box = Window(x: origin.x + dx, y: origin.y + dy, size: size)
                     guard box.x >= 0, box.y >= 0,
                           box.x + size.width <= frame.width, box.y + size.height <= frame.height else {

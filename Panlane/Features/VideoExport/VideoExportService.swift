@@ -69,9 +69,7 @@ nonisolated struct VideoExportService: VideoExporting {
 
         try Task.checkCancellation()
 
-        let (session, size) = try await makeSession(
-            video: video, preview: preview, quality: quality
-        )
+        let (session, size) = try await makeSession(video: video, preview: preview, quality: quality)
         try Task.checkCancellation()
         let output: ExportedVideo
         if #available(iOS 26.0, *),
@@ -91,11 +89,13 @@ nonisolated struct VideoExportService: VideoExporting {
             let states = session.states(updateInterval: 0.1)
 
             let observer = Task {
+                var limiter = ProcessingProgress()
                 for await state in states {
                     guard !Task.isCancelled else { return }
 
-                    if case .exporting(let value) = state {
-                        await progress(min(value.fractionCompleted, 0.99))
+                    if case .exporting(let value) = state,
+                       let fraction = limiter.update(value.fractionCompleted) {
+                        await progress(fraction)
                     }
                 }
             }

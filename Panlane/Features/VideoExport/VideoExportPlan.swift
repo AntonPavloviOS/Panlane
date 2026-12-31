@@ -99,6 +99,7 @@ nonisolated struct VideoExportPlan: Sendable {
 
         // Use the exact boundaries of each pan. Collapse gaps to stationary instructions.
         for range in preview.motionRanges {
+            try Task.checkCancellation()
             var sample = range.start
             let last = range.end
             while sample < last {
@@ -122,6 +123,7 @@ nonisolated struct VideoExportPlan: Sendable {
             }
         }
 
+        try Task.checkCancellation()
         // A stationary video needs only one ramp, regardless of its duration.
         if cursor < timeRange.end {
             append(CMTimeRange(start: cursor, end: timeRange.end), previous, previous)

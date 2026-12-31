@@ -112,9 +112,9 @@ final class VideoExportViewModel {
                 let file = try await exporter.export(
                     video: video, preview: preview, quality: requested
                 ) { [weak self] value in
-                    guard let self, self.generation == currentGeneration,
-                          self.state == .exporting, value.isFinite else { return }
-                    self.exportProgress = max(self.exportProgress, min(max(value, 0), 1))
+                    guard !Task.isCancelled, let self, self.generation == currentGeneration,
+                          self.state == .exporting, value.isFinite, value > self.exportProgress else { return }
+                    self.exportProgress = min(value, 1)
                 }
                 try Task.checkCancellation()
                 let bytes = await file.byteCount()
@@ -122,7 +122,7 @@ final class VideoExportViewModel {
 
                 // Once the file is handed to Photos, wait for its definitive result.
                 guard let self else { return }
-                self.exportProgress = 1
+                if self.exportProgress < 1 { self.exportProgress = 1 }
                 self.state = .saving
                 try await library.save(file)
                 self.state = .saved(quality: requested, byteCount: bytes)

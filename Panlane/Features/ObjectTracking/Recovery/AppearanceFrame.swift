@@ -8,37 +8,13 @@
 import CoreGraphics
 import CoreVideo
 import ImageIO
-import Synchronization
-
-/// The reader prepares a frame before the tracking actor consumes it. Only request
-/// a small copy when the next frame will be used for appearance analysis.
-nonisolated final class AppearanceSampler: Sendable {
-
-    // MARK: - Private Properties
-
-    private let requested = Mutex(true)
-
-    // MARK: - Methods
-
-    func requestNext() {
-        requested.withLock { $0 = true }
-    }
-
-    func sample(_ buffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) -> AppearanceFrame? {
-        let needed = requested.withLock { pending in
-            defer { pending = false }
-            return pending
-        }
-        return needed ? AppearanceFrame(buffer: buffer, orientation: orientation) : nil
-    }
-}
 
 /// Compact YCbCr samples in encoded coordinates. No decoder buffer escapes its read lock.
 nonisolated struct AppearanceFrame: Sendable {
 
     // MARK: - Nested Types
 
-    nonisolated struct Pixel: Sendable {
+    nonisolated struct Pixel: Equatable, Sendable {
 
         // MARK: - Properties
 
@@ -63,6 +39,12 @@ nonisolated struct AppearanceFrame: Sendable {
         }
     }
 
+    private nonisolated struct PixelGrid: Sendable {
+        let width: Int
+        let height: Int
+        let pixels: [Pixel]
+    }
+
     // MARK: - Properties
 
     let width: Int
@@ -83,6 +65,29 @@ nonisolated struct AppearanceFrame: Sendable {
     }
 
     init?(buffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) {
+        guard let sample = Self.readPixels(from: buffer) else { return nil }
+        self.init(width: sample.width, height: sample.height, pixels: sample.pixels, orientation: orientation)
+    }
+
+    // MARK: - Methods
+
+    // Vision reports oriented boxes in the app's top-left coordinate system.
+    func encodedRect(_ rect: CGRect) -> CGRect {
+        switch orientation {
+        case .right: Self.map(rect, to: .left)
+        case .left: Self.map(rect, to: .right)
+        default: Self.map(rect, to: orientation)
+        }
+    }
+
+    func displayRect(_ rect: CGRect) -> CGRect {
+        Self.map(rect, to: orientation)
+    }
+
+    // MARK: - Private Methods
+
+    // Release the decoder's read lock before either filtering pass.
+    private static func readPixels(from buffer: CVPixelBuffer) -> PixelGrid? {
         let format = CVPixelBufferGetPixelFormatType(buffer)
         guard format == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange ||
             format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
@@ -118,25 +123,8 @@ nonisolated struct AppearanceFrame: Sendable {
                 samples.append(Pixel(luma: UInt8(tone / 4), blue: color[index], red: color[index + 1]))
             }
         }
-        self.init(width: width, height: height, pixels: samples, orientation: orientation)
+        return PixelGrid(width: width, height: height, pixels: samples)
     }
-
-    // MARK: - Methods
-
-    // Vision reports oriented boxes in the app's top-left coordinate system.
-    func encodedRect(_ rect: CGRect) -> CGRect {
-        switch orientation {
-        case .right: Self.map(rect, to: .left)
-        case .left: Self.map(rect, to: .right)
-        default: Self.map(rect, to: orientation)
-        }
-    }
-
-    func displayRect(_ rect: CGRect) -> CGRect {
-        Self.map(rect, to: orientation)
-    }
-
-    // MARK: - Private Methods
 
     private static func smooth(_ input: [Pixel], width: Int, height: Int) -> [Pixel] {
         var vertical = input
@@ -149,17 +137,19 @@ nonisolated struct AppearanceFrame: Sendable {
             }
         }
 
-        var output = vertical
+        // Retain the unmodified left neighbor and reuse the vertical pass storage.
         for row in 0 ..< height {
             let first = row * width
             let last = first + width - 1
+            var left = vertical[first]
             for index in first ... last {
-                let left = vertical[max(first, index - 1)]
+                let center = vertical[index]
                 let right = vertical[min(last, index + 1)]
-                output[index] = vertical[index].smoothed(left, right)
+                vertical[index] = center.smoothed(left, right)
+                left = center
             }
         }
-        return output
+        return vertical
     }
 
     private static func map(_ rect: CGRect, to orientation: CGImagePropertyOrientation) -> CGRect {

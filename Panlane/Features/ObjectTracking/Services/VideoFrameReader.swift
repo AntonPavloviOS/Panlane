@@ -10,15 +10,24 @@ import CoreVideo
 
 nonisolated struct VideoFrameReader: Sendable {
 
+    // MARK: - Nested Types
+
+    private nonisolated enum DecodedFrame<Frame: Sendable>: Sendable {
+        case outsideRange
+        case frame(CMTime, Frame?)
+    }
+
     // MARK: - Methods
 
+    /// Each pass owns its state. Finish one frame before preparing the next.
     @concurrent
-    func readFrames<Frame: Sendable>(
+    func readFrames<State: Sendable, Frame: Sendable>(
         from video: ImportedVideo,
         in requestedRange: CMTimeRange,
+        state: inout State,
         onProgress: TrackingProgress? = nil,
-        prepare: @escaping @Sendable (CVPixelBuffer) throws -> Frame,
-        onFrame: @Sendable (CMTime, Frame) async throws -> Void
+        prepare: @escaping @Sendable (inout State, CMTime, CVPixelBuffer) throws -> Frame?,
+        onFrame: @Sendable (inout State, CMTime, Frame) async throws -> Void
     ) async throws -> CMTimeRange {
         defer {
             withExtendedLifetime(video) {}
@@ -62,18 +71,13 @@ nonisolated struct VideoFrameReader: Sendable {
         while true {
             try Task.checkCancellation()
 
-            guard let (frameTime, frame) = try await nextFrame() else {
-                break
-            }
-
+            guard let decoded = try await nextFrame(&state) else { break }
             try Task.checkCancellation()
+            guard case .frame(let frameTime, let frame) = decoded else { continue }
 
-            guard frameTime >= timeRange.start,
-                  frameTime < timeRange.end else {
-                continue
-            }
+            if let frame { try await onFrame(&state, frameTime, frame) }
 
-            try await onFrame(frameTime, frame)
+            // A search-only frame still advances the reader and the progress indicator.
             hasFrames = true
 
             if let onProgress, let value = progress.update(at: frameTime) {
@@ -123,13 +127,16 @@ nonisolated struct VideoFrameReader: Sendable {
 
     // MARK: - Frame Provider
 
-    private func makeFrameProvider<Frame: Sendable>(
+    private func makeFrameProvider<State: Sendable, Frame: Sendable>(
         reader: AVAssetReader,
         output: AVAssetReaderTrackOutput,
-        prepare: @escaping @Sendable (CVPixelBuffer) throws -> Frame
-    ) throws -> () async throws -> (CMTime, Frame)? {
-        let decode: (CMSampleBuffer) throws -> (CMTime, Frame) = { sampleBuffer in
-            try decodeFrame(sampleBuffer, prepare: prepare)
+        prepare: @escaping @Sendable (inout State, CMTime, CVPixelBuffer) throws -> Frame?
+    ) throws -> (inout State) async throws -> DecodedFrame<Frame>? {
+        let range = reader.timeRange
+        let decode: (inout State, CMSampleBuffer) throws -> DecodedFrame<Frame> = { state, sample in
+            try decodeFrame(sample, in: range) { time, buffer in
+                try prepare(&state, time, buffer)
+            }
         }
 
         if #available(iOS 26.0, *) {
@@ -137,13 +144,13 @@ nonisolated struct VideoFrameReader: Sendable {
 
             try reader.start()
 
-            return {
+            return { state in
                 guard let sample = try await provider.next() else {
                     return nil
                 }
 
                 return try sample.withUnsafeSampleBuffer {
-                    try decode($0)
+                    try decode(&state, $0)
                 }
             }
         } else {
@@ -155,13 +162,13 @@ nonisolated struct VideoFrameReader: Sendable {
                     ?? VideoFrameReaderError.cannotStartReading
             }
 
-            return {
+            return { state in
                 try autoreleasepool {
                     guard let sample = output.copyNextSampleBuffer() else {
                         return nil
                     }
 
-                    return try decode(sample)
+                    return try decode(&state, sample)
                 }
             }
         }
@@ -171,19 +178,23 @@ nonisolated struct VideoFrameReader: Sendable {
 
     private func decodeFrame<Frame: Sendable>(
         _ sampleBuffer: CMSampleBuffer,
-        prepare: @Sendable (CVPixelBuffer) throws -> Frame
-    ) throws -> (CMTime, Frame) {
+        in range: CMTimeRange,
+        prepare: (CMTime, CVPixelBuffer) throws -> Frame?
+    ) throws -> DecodedFrame<Frame> {
         let frameTime = sampleBuffer.presentationTimeStamp
 
         guard frameTime.isNumeric else {
             throw VideoFrameReaderError.invalidFrameTime
         }
 
+        // Ignore pre-roll before it can update the appearance model or the search history.
+        guard frameTime >= range.start, frameTime < range.end else { return .outsideRange }
+
         guard let pixelBuffer = sampleBuffer.imageBuffer else {
             throw VideoFrameReaderError.invalidFrame
         }
 
-        return (frameTime, try prepare(pixelBuffer))
+        return .frame(frameTime, try prepare(frameTime, pixelBuffer))
     }
 
     // MARK: - Reading Result

@@ -92,6 +92,7 @@ nonisolated struct ReframingPreview: Sendable {
             videoTrackEnd: end,
             aspectRatio: aspectRatio
         ) else {
+            try Task.checkCancellation()
             throw ObjectTrackingError.invalidTimeline
         }
 

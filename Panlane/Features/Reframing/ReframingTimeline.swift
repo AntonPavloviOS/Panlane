@@ -27,7 +27,7 @@ nonisolated struct ReframingTimeline: Sendable {
 
     // Include any lead-in pan, excluding long holds between passes.
     var motionRanges: [CMTimeRange] {
-        sections.map { CMTimeRange(start: $0.start, end: $0.lastObservationTime) }
+        sections.map(\.motionRange)
     }
 
     // MARK: - Initialization
@@ -45,7 +45,8 @@ nonisolated struct ReframingTimeline: Sendable {
 
         var paths: [MotionSection] = []
         for segment in tracking.segments {
-            guard let section = MotionSection(segment, geometry: geometry, previous: paths.last) else {
+            guard !Task.isCancelled,
+                  let section = MotionSection(segment, geometry: geometry, previous: paths.last) else {
                 return nil
             }
             paths.append(section)
@@ -90,6 +91,13 @@ private nonisolated struct MotionSection: Sendable {
 
     private let motion: CropMotion
 
+    // MARK: - Computed Properties
+
+    // Preserve the observation boundary, but avoid sampling a constant crop at 60 Hz.
+    var motionRange: CMTimeRange {
+        CMTimeRange(start: start, end: motion.isStationary ? start : lastObservationTime)
+    }
+
     // MARK: - Initialization
 
     init?(
@@ -131,7 +139,7 @@ private nonisolated struct MotionSection: Sendable {
             path.append(at: offset, subject: selection, horizontal: horizontal)
         }
 
-        path.follow(segment, from: start, horizontal: horizontal)
+        guard path.follow(segment, from: start, horizontal: horizontal) else { return nil }
         motion = path
     }
 
@@ -170,6 +178,12 @@ private nonisolated struct CropMotion: Sendable {
     private let halfWindow: CGFloat
     private var knots: [Knot]
 
+    // MARK: - Computed Properties
+
+    var isStationary: Bool {
+        knots.count == 1 || (knots.count == 2 && knots[0].position == knots[1].position)
+    }
+
     // MARK: - Initialization
 
     init(initial: CGFloat, extent: CGFloat, duration: CGFloat) {
@@ -188,8 +202,8 @@ private nonisolated struct CropMotion: Sendable {
         return CMTime(seconds: Double(seconds), preferredTimescale: 60_000)
     }
 
-    mutating func follow(_ segment: TrackingTimeline.Segment, from start: CMTime, horizontal: Bool) {
-        guard extent < 1 else { return }
+    mutating func follow(_ segment: TrackingTimeline.Segment, from start: CMTime, horizontal: Bool) -> Bool {
+        guard extent < 1 else { return true }
         let samples = segment.track.samples
         let selection = segment.track.selection.normalizedRect
         var lastCenter = horizontal ? selection.midX : selection.midY
@@ -198,6 +212,7 @@ private nonisolated struct CropMotion: Sendable {
         var future = 0
 
         for index in samples.indices {
+            if index.isMultiple(of: 256), Task.isCancelled { return false }
             let sample = samples[index]
             let time = sample.frameTime
             guard time < segment.end else { break }
@@ -225,6 +240,7 @@ private nonisolated struct CropMotion: Sendable {
                 lead: lead
             )
         }
+        return true
     }
 
     mutating func append(
@@ -251,15 +267,35 @@ private nonisolated struct CropMotion: Sendable {
         let position = min(max(0, limited), 1 - extent)
         let area = previous.area + (previous.position + position) * elapsed / 2
 
-        knots.append(Knot(time: time, position: position, area: area))
+        // A flat run needs both endpoints. The last timestamp still limits the next step.
+        let knot = Knot(time: time, position: position, area: area)
+        if previous.position == position, knots.count > 1, knots[knots.count - 2].position == position {
+            knots[knots.count - 1] = knot
+        } else {
+            knots.append(knot)
+        }
     }
 
     func position(at seconds: CGFloat) -> CGFloat {
-        guard seconds > 0, knots.count > 1 else { return knots[0].position }
+        guard seconds > 0, !isStationary else { return knots[0].position }
         guard seconds < duration else { return knots[knots.count - 1].position }
 
         // A centered moving average bounds acceleration by speed / halfWindow.
-        let area = integral(at: seconds + halfWindow) - integral(at: seconds - halfWindow)
+        let start = seconds - halfWindow
+        let end = seconds + halfWindow
+        let lower = knotIndex(at: start)
+
+        // Subtracting two accumulated areas on a hold introduces fictitious motion.
+        // A final hold continues past the last knot through the end of the smoothing window.
+        let left = knots[lower]
+        let upper = lower + 1
+        guard upper < knots.count else { return left.position }
+        let right = knots[upper]
+        if left.position == right.position, end <= right.time || upper == knots.count - 1 {
+            return left.position
+        }
+
+        let area = integral(at: end, from: knotIndex(at: end)) - integral(at: start, from: lower)
         return min(max(0, area / (2 * halfWindow)), 1 - extent)
     }
 
@@ -305,8 +341,7 @@ private nonisolated struct CropMotion: Sendable {
         return seconds
     }
 
-    // Integrate the piecewise linear path using precomputed trapezoid areas.
-    private func integral(at seconds: CGFloat) -> CGFloat {
+    private func knotIndex(at seconds: CGFloat) -> Int {
         var lower = 0
         var upper = knots.count
         while upper - lower > 1 {
@@ -318,6 +353,12 @@ private nonisolated struct CropMotion: Sendable {
             }
         }
 
+        return lower
+    }
+
+    // Integrate the piecewise linear path using precomputed trapezoid areas.
+    private func integral(at seconds: CGFloat, from lower: Int) -> CGFloat {
+        let upper = lower + 1
         let left = knots[lower]
         let elapsed = seconds - left.time
         let area = left.area + elapsed * left.position
