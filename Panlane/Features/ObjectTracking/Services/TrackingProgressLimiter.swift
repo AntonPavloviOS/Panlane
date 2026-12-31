@@ -15,7 +15,7 @@ nonisolated struct TrackingProgressLimiter {
     private let start: CMTime
     private let duration: Double
     private var nextCheck: ContinuousClock.Instant
-    private var lastPercent = 0
+    private var progress = ProcessingProgress()
 
     // MARK: - Initialization
 
@@ -31,13 +31,6 @@ nonisolated struct TrackingProgressLimiter {
         guard now >= nextCheck, duration.isFinite, duration > 0 else { return nil }
         nextCheck = now.advanced(by: .milliseconds(200))
 
-        let fraction = (time - start).seconds / duration
-        guard fraction.isFinite, fraction > 0 else { return nil }
-
-        // Only a finished timeline confirms completion.
-        let percent = min(99, Int(min(1, fraction) * 100))
-        guard percent > lastPercent else { return nil }
-        lastPercent = percent
-        return Double(percent) / 100
+        return progress.update((time - start).seconds / duration)
     }
 }

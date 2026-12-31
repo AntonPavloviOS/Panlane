@@ -50,10 +50,18 @@ nonisolated struct PhotoLibraryVideoSaver: VideoSaving {
 
         let url = file.url
         let creationDate = Date()
+        let timeZone = TimeZone.current
 
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
             request.creationDate = creationDate
+
+            // Pair the save date with the device's zone so Photos won't infer it from the source.
+            // Use the public setter dynamically until we build with the iOS 27.3 SDK.
+            if #available(iOS 27.3, *), request.responds(to: NSSelectorFromString("setTimeZone:")) {
+                request.setValue(timeZone, forKey: "timeZone")
+            }
+
             request.addResource(
                 with: .video,
                 fileURL: url,

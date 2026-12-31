@@ -252,3 +252,116 @@ struct AutomaticTrackingTests {
         try run.append(at: time, rect: found.normalizedRect, confidence: 0.96, frame: frame)
     }
 }
+
+// MARK: - Vision Frame Preparation
+
+extension AutomaticTrackingTests {
+
+    @Test("Continuous tracking keeps every frame and samples at the existing cadence", arguments: [30, 60])
+    func continuousPreparation(rate: Int) throws {
+        let rect = Scene.rect(12)
+        let frame = try Scene.frame([12])
+        let selection = try #require(SubjectSelection(normalizedRect: rect, frameTime: .zero))
+        var run = AutomaticTracking(selection: selection, duration: Fixture.video.duration, warmupFrames: 0)
+        var sampled: [Int] = []
+
+        for index in 0 ..< (2 * rate) {
+            let time = CMTime(value: Int64(index), timescale: Int32(rate))
+            let input = try run.prepare(at: time) {
+                sampled.append(index)
+                return frame
+            } makeHandler: {
+                index
+            }
+            let prepared = try #require(input)
+            #expect(prepared.handler == index)
+            #expect(prepared.restart == nil)
+            try run.append(at: time, rect: rect, confidence: 0.95, frame: prepared.appearance)
+        }
+
+        let stride = rate * 2 / 5 + 1
+        #expect(sampled == [0, stride, 2 * stride, 3 * stride, 4 * stride])
+        #expect(run.preparedFrames == 2 * rate)
+        #expect(run.skippedFrames == 0)
+    }
+
+    @Test("Prepare Vision only for active tracking and the exact frame that confirms a return")
+    func preparationDuringRecovery() throws {
+        let first = try Scene.frame([12])
+        let missing = try Scene.frame([])
+        let returned = try Scene.frame([76])
+        let selection = try #require(SubjectSelection(normalizedRect: Scene.rect(12), frameTime: .zero))
+        var run = AutomaticTracking(selection: selection, duration: Fixture.video.duration, warmupFrames: 0)
+        var sampled: [Int64] = []
+        var prepared: [Int64] = []
+        var restarts: [CMTime] = []
+
+        let times: [Int64] = [0, 1000, 1200] + Array(stride(from: 1300, through: 1800, by: 50))
+        for tick in times {
+            let time = Fixture.time(tick)
+            let input = try run.prepare(at: time) {
+                sampled.append(tick)
+                if tick == 0 { return first }
+                return tick < 1450 ? missing : returned
+            } makeHandler: {
+                prepared.append(tick)
+                return tick
+            }
+
+            guard let input else { continue }
+            #expect(input.handler == tick)
+            if let restart = input.restart { restarts.append(restart.frameTime) }
+            let rect: CGRect? = switch tick {
+            case 0: Scene.rect(12)
+            case 1 ..< 1450: nil
+            default: Scene.rect(76)
+            }
+            try run.append(at: time, rect: rect, confidence: rect == nil ? 0 : 0.95, frame: input.appearance)
+        }
+
+        #expect(sampled == [0, 1200, 1300, 1450, 1600, 1750])
+        #expect(prepared == [0, 1000, 1200, 1750, 1800])
+        #expect(run.preparedFrames == prepared.count)
+        #expect(run.skippedFrames == times.count - prepared.count)
+        #expect(restarts == [Fixture.time(1750)])
+        let result = try run.finish(at: Fixture.videoEnd)
+        #expect(result.segments.map(\.start) == [.zero, Fixture.time(1450)])
+        #expect(result.segments.first?.end == Fixture.time(1000))
+        #expect(result.endReason == .videoEnd)
+    }
+
+    @Test("A cancelled pass stops before reading the next appearance sample or scaling a frame")
+    func cancelledPreparation() async throws {
+        let selected = try Fixture.selection(0, center: 0.4)
+        let operation = Task {
+            var run = AutomaticTracking(selection: selected, duration: Fixture.videoEnd, warmupFrames: 0)
+            withUnsafeCurrentTask { $0?.cancel() }
+            _ = try run.prepare(at: .zero) {
+                Issue.record("Unexpected pixel sampling")
+                return nil
+            } makeHandler: {
+                Issue.record("Unexpected Vision preparation")
+                return 0
+            }
+        }
+        await #expect(throws: CancellationError.self) {
+            try await operation.value
+        }
+    }
+
+    @Test("Only active Vision frames can trigger the native scaling fallback")
+    func scalingFailure() throws {
+        var run = try started()
+        try lose(&run, at: 1000)
+        let fail: () throws -> Int = { throw VisionFrameScaler.Failure() }
+        let skipped = try run.prepare(at: Fixture.time(1300), sample: { nil }, makeHandler: fail)
+        #expect(skipped == nil)
+        let result = try run.finish(at: Fixture.videoEnd)
+        #expect(result.endReason == .subjectLost)
+
+        var active = try started()
+        #expect(throws: VisionFrameScaler.Failure.self) {
+            _ = try active.prepare(at: Fixture.time(100), sample: { nil }, makeHandler: fail)
+        }
+    }
+}

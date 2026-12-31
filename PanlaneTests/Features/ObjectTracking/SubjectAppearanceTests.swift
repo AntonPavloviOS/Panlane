@@ -23,6 +23,31 @@ struct SubjectAppearanceTests {
 
     // MARK: - Tests
 
+    @Test("Horizontal smoothing reads the original neighbors, including on one-pixel edges")
+    func smoothing() throws {
+        for (width, height) in [(1, 1), (1, 9), (8, 1), (13, 7)] {
+            let input = (0 ..< (width * height)).map { index in
+                AppearanceFrame.Pixel(
+                    luma: UInt8(truncatingIfNeeded: index * 73),
+                    blue: UInt8(truncatingIfNeeded: index * 19),
+                    red: UInt8(truncatingIfNeeded: index * 127)
+                )
+            }
+            let vertical = input.indices.map { index in
+                let above = index < width ? index : index - width
+                let below = index + width < input.count ? index + width : index
+                return input[index].smoothed(input[above], input[below])
+            }
+            let expected = vertical.indices.map { index in
+                let left = index % width == 0 ? index : index - 1
+                let right = index % width == width - 1 ? index : index + 1
+                return vertical[index].smoothed(vertical[left], vertical[right])
+            }
+            let frame = try #require(AppearanceFrame(width: width, height: height, pixels: input))
+            #expect(frame.pixels == expected)
+        }
+    }
+
     @Test("A subject can reappear far from its last location or at a different scale")
     func relocated() throws {
         let first = try Scene.frame([12])
@@ -119,6 +144,32 @@ struct SubjectAppearanceTests {
         }
     }
 
+    @Test("A range of skipped frames advances the reader without calling Vision")
+    func searchOnlyRange() async throws {
+        let video = try await VideoImportService().importSample(
+            named: "ExportAudioTail",
+            withExtension: "mp4",
+            in: Bundle(for: AppearanceBundleToken.self)
+        )
+        let range = CMTimeRange(start: CMTime(value: 5, timescale: 25), end: CMTime(value: 25, timescale: 25))
+        var seen: [CMTime] = []
+        let actual = try await VideoFrameReader().readFrames(
+            from: video,
+            in: range,
+            state: &seen,
+            prepare: { seen, time, _ -> Bool? in
+                seen.append(time)
+                return nil
+            },
+            onFrame: { _, _, _ in
+                Issue.record("A skipped frame reached the consumer")
+            }
+        )
+        #expect(actual == range)
+        let expected = (5 ..< 25).map { CMTime(value: Int64($0), timescale: 25) }
+        #expect(seen == expected)
+    }
+
     @Test("Read only the requested NV12 frames and find the marker one second later")
     func decodedVideo() async throws {
         let video = try await VideoImportService().importSample(
@@ -126,20 +177,19 @@ struct SubjectAppearanceTests {
             withExtension: "mp4",
             in: Bundle(for: AppearanceBundleToken.self)
         )
-        let sampler = AppearanceSampler()
-        let (stream, continuation) = AsyncStream<AppearanceFrame>.makeStream()
+        var frames: [AppearanceFrame] = []
         _ = try await VideoFrameReader().readFrames(
             from: video,
             in: CMTimeRange(start: .zero, end: CMTime(value: 26, timescale: 25)),
-            prepare: { sampler.sample($0, orientation: .up) },
-            onFrame: { time, frame in
-                if let frame { continuation.yield(frame) }
-                if time == CMTime(value: 24, timescale: 25) { sampler.requestNext() }
+            state: &frames,
+            prepare: { _, time, buffer -> AppearanceFrame? in
+                guard time == .zero || time == CMTime(value: 1, timescale: 1) else { return nil }
+                return AppearanceFrame(buffer: buffer, orientation: .up)
+            },
+            onFrame: { frames, _, frame in
+                frames.append(frame)
             }
         )
-        continuation.finish()
-        var frames: [AppearanceFrame] = []
-        for await frame in stream { frames.append(frame) }
         try #require(frames.count == 2)
         #expect(frames[0].width == 256)
         #expect(frames[0].height == 144)

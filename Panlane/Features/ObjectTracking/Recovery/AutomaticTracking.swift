@@ -9,7 +9,7 @@ import CoreGraphics
 import CoreMedia
 
 /// Single-pass tracking. The reader keeps advancing while Vision is suspended during a gap.
-nonisolated struct AutomaticTracking {
+nonisolated struct AutomaticTracking: Sendable {
 
     // MARK: - Nested Types
 
@@ -19,6 +19,17 @@ nonisolated struct AutomaticTracking {
         case restart(SubjectSelection)
     }
 
+    nonisolated struct PreparedFrame<Handler: Sendable>: Sendable {
+        let handler: Handler
+        let appearance: AppearanceFrame?
+        let restart: SubjectSelection?
+    }
+
+    // MARK: - Properties
+
+    private(set) var preparedFrames = 0
+    private(set) var skippedFrames = 0
+
     // MARK: - Private Properties
 
     private let duration: CMTime
@@ -27,6 +38,7 @@ nonisolated struct AutomaticTracking {
     private var builder: ForwardTrackBuilder
     private var appearance: SubjectAppearance?
     private var search = SubjectSearch()
+    private var previousFrameTime: CMTime?
     private var sampledAt: CMTime?
     private var previousRect: CGRect?
     private var awaitingVerification = false
@@ -43,6 +55,34 @@ nonisolated struct AutomaticTracking {
     }
 
     // MARK: - Methods
+
+    /// Decide while the decoder owns the buffer. Only a confirmed match needs Vision again.
+    mutating func prepare<Handler: Sendable>(
+        at time: CMTime,
+        sample: () -> AppearanceFrame?,
+        makeHandler: () throws -> Handler
+    ) throws -> PreparedFrame<Handler>? {
+        try Task.checkCancellation()
+        let needsSample = previousFrameTime.map { needsNextSample(after: $0) } ?? true
+        let frame = needsSample ? sample() : nil
+        previousFrameTime = time
+
+        let restart: SubjectSelection?
+        switch try action(for: frame, at: time) {
+        case .skip:
+            skippedFrames += 1
+            return nil
+        case .track:
+            restart = nil
+        case .restart(let subject):
+            restart = subject
+        }
+
+        try Task.checkCancellation()
+        let handler = try makeHandler()
+        preparedFrames += 1
+        return PreparedFrame(handler: handler, appearance: frame, restart: restart)
+    }
 
     mutating func action(for frame: AppearanceFrame?, at time: CMTime) throws -> Action {
         try Task.checkCancellation()

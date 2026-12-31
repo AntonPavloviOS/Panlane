@@ -192,7 +192,7 @@ nonisolated enum HDVideoEncoder {
         let (provider, receiver) = stream
         defer { receiver.finish() }
         var hasSamples = false
-        var lastProgress = 0.0
+        var limiter = ProcessingProgress()
         while true {
             try Task.checkCancellation()
             guard let sample = try await provider.next() else { break }
@@ -201,9 +201,9 @@ nonisolated enum HDVideoEncoder {
             hasSamples = true
             if let range, let progress, range.duration.seconds > 0 {
                 let fraction = (sample.presentationTimeStamp - range.start).seconds / range.duration.seconds
-                if fraction.isFinite, fraction - lastProgress >= 0.01 {
-                    lastProgress = min(fraction, 0.99)
-                    await progress(lastProgress)
+                if let value = limiter.update(fraction) {
+                    try Task.checkCancellation()
+                    await progress(value)
                 }
             }
         }

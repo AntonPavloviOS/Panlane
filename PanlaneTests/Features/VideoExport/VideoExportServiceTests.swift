@@ -123,6 +123,18 @@ struct VideoExportServiceTests {
         try await Self.checkMarker(in: file.url)
     }
 
+    @Test("Long exports publish each percentage once and reserve completion for the verified file")
+    func progressUpdates() {
+        var limiter = ProcessingProgress()
+        let invalid: [Double] = [.nan, -.infinity, .infinity, -1, 0]
+        let ignored = invalid.compactMap { limiter.update($0) }
+        #expect(ignored.isEmpty)
+        let updates = (0 ... 6000).compactMap { limiter.update(Double($0) / 6000) }
+        #expect(updates == (1 ... 99).map { Double($0) / 100 })
+        let stale = [0.5, 0.99, 1, 2].compactMap { limiter.update($0) }
+        #expect(stale.isEmpty)
+    }
+
     @Test("A cancelled export stops before opening the source file")
     func cancelledExport() async throws {
         let video = ExportFixture.video()
