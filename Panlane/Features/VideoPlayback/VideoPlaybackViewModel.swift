@@ -31,9 +31,20 @@ final class VideoPlaybackViewModel {
 
     let video: ImportedVideo
 
+    private(set) var state: State = .preparing
+    private(set) var currentTime: TimeInterval = 0
+
     // MARK: - Private Properties
 
+    private var scrubbedTime: CMTime?
+
     private let driver: any PlaybackDriving
+    private let audio: any PlaybackAudioManaging
+    private let follower: FrameFollower
+
+    @ObservationIgnored private var resumeAfterScrubbing = false
+    @ObservationIgnored private var seekTask: Task<Bool, Never>?
+    @ObservationIgnored private var observation: PlaybackObservation?
 
     // MARK: - Computed Properties
 
@@ -41,14 +52,11 @@ final class VideoPlaybackViewModel {
         driver.renderingPlayer
     }
 
-    // MARK: - Properties
-
-    private(set) var state: State = .preparing
-    private(set) var currentTime: TimeInterval = 0
-
-    // MARK: - Computed Properties
-
     var duration: TimeInterval { video.duration.seconds }
+
+    var frameTime: CMTime {
+        scrubbedTime ?? driver.currentTime()
+    }
 
     var showsPause: Bool {
         state == .playing || state == .waiting
@@ -59,23 +67,20 @@ final class VideoPlaybackViewModel {
     }
 
     var canScrub: Bool {
-        canTogglePlayback || state == .scrubbing
+        canTogglePlayback || state == .scrubbing || state == .seeking
     }
-
-    // MARK: - Private Properties
-
-    @ObservationIgnored private var resumeAfterScrubbing = false
-    @ObservationIgnored private var seekTask: Task<Void, Never>?
-    @ObservationIgnored private var observation: PlaybackObservation?
 
     // MARK: - Initialization
 
     init(
         video: ImportedVideo,
-        driver: any PlaybackDriving = AVPlayer()
+        driver: any PlaybackDriving = AVPlayer(),
+        audio: any PlaybackAudioManaging = PlaybackAudioSession()
     ) {
         self.video = video
         self.driver = driver
+        self.audio = audio
+        follower = FrameFollower(driver: driver)
 
         synchronize()
     }
@@ -86,12 +91,12 @@ final class VideoPlaybackViewModel {
 
         // MARK: - Private Properties
 
-        fileprivate let task: Task<Void, Never>
+        fileprivate let task: Task<Bool, Never>
 
         // MARK: - Methods
 
         func wait() async {
-            await task.value
+            _ = await task.value
         }
     }
 
@@ -123,6 +128,7 @@ final class VideoPlaybackViewModel {
     func pause() {
         resumeAfterScrubbing = false
         cancelSeek()
+        scrubbedTime = nil
         driver.pause()
 
         guard state != .ended,
@@ -157,12 +163,24 @@ final class VideoPlaybackViewModel {
         return time
     }
 
+    func show(_ time: CMTime) async -> Bool {
+        pause()
+        guard state == .paused || state == .ended else { return false }
+
+        let reached = await seek(to: time, resume: false).value
+        return reached && state == .paused
+    }
+
     // MARK: - Timeline
 
     func beginScrubbing() {
-        guard canTogglePlayback else { return }
+        guard canTogglePlayback || state == .seeking else { return }
 
-        resumeAfterScrubbing = showsPause
+        if state != .seeking {
+            resumeAfterScrubbing = showsPause
+        }
+
+        cancelSeek()
         state = .scrubbing
         driver.pause()
     }
@@ -174,45 +192,57 @@ final class VideoPlaybackViewModel {
         }
 
         currentTime = min(max(seconds, 0), duration)
+
+        follower.follow(mediaTime(at: currentTime)) { [weak self] time in
+            self?.scrubbedTime = time
+        }
     }
 
     func endScrubbing() {
         guard state == .scrubbing else { return }
 
-        let target = currentTime >= duration
-            ? video.duration
-            : CMTime(
-                seconds: currentTime,
-                preferredTimescale: max(video.duration.timescale, 600)
-            )
-
+        follower.stop()
         seek(
-            to: min(target, video.duration),
+            to: mediaTime(at: currentTime),
             resume: resumeAfterScrubbing
         )
     }
 
     // MARK: - Private Methods
 
-    private func seek(to target: CMTime, resume: Bool) {
+    private func mediaTime(at seconds: TimeInterval) -> CMTime {
+        guard seconds < duration else { return video.duration }
+
+        let time = CMTime(
+            seconds: seconds,
+            preferredTimescale: max(video.duration.timescale, 600)
+        )
+
+        return min(time, video.duration)
+    }
+
+    @discardableResult
+    private func seek(to target: CMTime, resume: Bool) -> Task<Bool, Never> {
+        resumeAfterScrubbing = resume
         state = .seeking
 
-        seekTask = Task { [weak self, driver] in
-            guard !Task.isCancelled else { return }
+        let task = Task { [weak self, driver] in
+            guard !Task.isCancelled else { return false }
 
             let finished = await driver.seekPrecisely(to: target)
 
             guard !Task.isCancelled,
                   let self,
                   self.state == .seeking else {
-                return
+                return false
             }
 
             self.seekTask = nil
+            self.scrubbedTime = nil
 
             if finished, target >= self.video.duration {
                 self.finishPlayback()
-                return
+                return true
             }
 
             self.state = .paused
@@ -222,22 +252,42 @@ final class VideoPlaybackViewModel {
             }
 
             self.synchronize()
+            return finished
         }
+
+        seekTask = task
+        return task
     }
 
     private func cancelSeek() {
-        guard let seekTask else { return }
+        let wasFollowing = follower.stop()
+        guard seekTask != nil || wasFollowing else { return }
 
-        seekTask.cancel()
-        self.seekTask = nil
+        seekTask?.cancel()
+        seekTask = nil
 
         driver.cancelSeeking()
     }
+}
 
-    // MARK: - Observation
+// MARK: - Observation
+
+extension VideoPlaybackViewModel {
+
+    // MARK: - Methods
 
     // Run from the playback screen's .task so cancellation removes all observers.
     func observePlayback() async {
+        guard !Task.isCancelled, state != .failed else { return }
+
+        await audio.prepare(for: video.source)
+        await observeEvents()
+        await audio.release()
+    }
+
+    // MARK: - Private Methods
+
+    private func observeEvents() async {
         guard !Task.isCancelled, state != .failed else { return }
 
         let item = player.currentItem ?? AVPlayerItem(url: video.url)
@@ -268,8 +318,6 @@ final class VideoPlaybackViewModel {
             if state == .failed { break }
         }
     }
-
-    // MARK: - Private Methods
 
     private func handlePlaybackEvent(
         _ event: PlaybackObservation.Event
@@ -347,83 +395,8 @@ final class VideoPlaybackViewModel {
 
     private func fail() {
         cancelSeek()
+        scrubbedTime = nil
         driver.pause()
         state = .failed
-    }
-}
-
-// MARK: - AVFoundation events
-
-@MainActor
-private final class PlaybackObservation {
-
-    // MARK: - Nested Types
-
-    nonisolated enum Event: Sendable {
-        case changed, tick, ended, failed
-    }
-
-    // MARK: - Properties
-
-    let events: AsyncStream<Event>
-
-    // MARK: - Private Properties
-
-    private var teardown: (() -> Void)?
-
-    // MARK: - Initialization
-
-    init(player: AVPlayer, item: AVPlayerItem) {
-        let (stream, sink) = AsyncStream<Event>.makeStream()
-        events = stream
-
-        let itemStatus = item.observe(\.status) { @Sendable _, _ in
-            sink.yield(.changed)
-        }
-        let playerStatus = player.observe(\.status) { @Sendable _, _ in
-            sink.yield(.changed)
-        }
-        let controlStatus = player.observe(\.timeControlStatus) { @Sendable _, _ in
-            sink.yield(.changed)
-        }
-        let timeToken = player.addPeriodicTimeObserver(
-            forInterval: CMTime(value: 1, timescale: 10),
-            queue: .main
-        ) { _ in
-            sink.yield(.tick)
-        }
-
-        let center = NotificationCenter.default
-        let endToken = center.addObserver(
-            forName: AVPlayerItem.didPlayToEndTimeNotification,
-            object: item,
-            queue: nil
-        ) { @Sendable _ in
-            sink.yield(.ended)
-        }
-        let failureToken = center.addObserver(
-            forName: AVPlayerItem.failedToPlayToEndTimeNotification,
-            object: item,
-            queue: nil
-        ) { @Sendable _ in
-            sink.yield(.failed)
-        }
-
-        teardown = {
-            sink.finish()
-            itemStatus.invalidate()
-            playerStatus.invalidate()
-            controlStatus.invalidate()
-            player.removeTimeObserver(timeToken)
-            center.removeObserver(endToken)
-            center.removeObserver(failureToken)
-        }
-    }
-
-    // MARK: - Methods
-
-    func stop() {
-        teardown?()
-        teardown = nil
     }
 }

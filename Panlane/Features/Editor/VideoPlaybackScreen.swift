@@ -5,6 +5,7 @@
 //  Created by Anton on 12/23/26.
 //
 
+import CoreMedia
 import SwiftUI
 
 struct VideoPlaybackScreen: View {
@@ -12,8 +13,6 @@ struct VideoPlaybackScreen: View {
     // MARK: - Properties
 
     let video: ImportedVideo
-
-    var onReframe: ((ImportedVideo, SubjectSelection) -> Void)?
 
     // MARK: - Private Properties
 
@@ -47,12 +46,6 @@ struct VideoPlaybackScreen: View {
         }
     }
 
-    private var actionTitle: LocalizedStringResource {
-        onReframe == nil
-            ? .objectTrackingAction
-            : .subjectSelectionReframeVideo
-    }
-
     // MARK: - Body
 
     var body: some View {
@@ -71,7 +64,9 @@ struct VideoPlaybackScreen: View {
                         playback: viewModel,
                         tracking: tracking,
                         selection: selection
-                    )
+                    ) {
+                        returnToSelection(viewModel)
+                    }
                 } else {
                     selectionContent(viewModel)
                 }
@@ -94,6 +89,7 @@ struct VideoPlaybackScreen: View {
             }
         }
         .toolbarVisibility(.visible, for: .navigationBar)
+        .keepsScreenAwake(while: tracking.isAnalyzing)
         .task {
             if viewModel == nil {
                 viewModel = VideoPlaybackViewModel(video: video)
@@ -105,9 +101,13 @@ struct VideoPlaybackScreen: View {
             if phase != .active {
                 viewModel?.pause()
             }
+
+            if phase == .background {
+                tracking.didEnterBackground()
+            }
         }
         .onChange(of: viewModel?.state) { _, state in
-            if state != .paused {
+            if state != .paused, !showsTracking {
                 selection = nil
             }
 
@@ -169,26 +169,43 @@ struct VideoPlaybackScreen: View {
         _ model: VideoPlaybackViewModel
     ) -> some View {
         Button(
-            actionTitle,
+            .objectTrackingAction,
             systemImage: "viewfinder"
         ) {
-            guard model.state == .paused,
-                  let selection else {
-                return
-            }
-
-            if let onReframe {
-                onReframe(video, selection)
-            } else {
-                tracking.startTracking(
-                    in: video,
-                    from: selection
-                )
-            }
+            trackSubject(model)
         }
         .buttonStyle(PrimaryButtonStyle())
         .disabled(selection == nil || model.state != .paused)
         .padding(.horizontal, Spacing.xLarge)
         .padding(.bottom, Spacing.xxLarge)
+    }
+
+    // MARK: - Private Methods
+
+    private func trackSubject(_ model: VideoPlaybackViewModel) {
+        guard let rect = selection?.normalizedRect,
+              let time = model.pauseAndGetCurrentTime(),
+              let subject = SubjectSelection(normalizedRect: rect, frameTime: time) else {
+            return
+        }
+
+        selection = subject
+        tracking.startTracking(in: video, from: subject)
+    }
+
+    private func returnToSelection(_ model: VideoPlaybackViewModel) {
+        tracking.reset()
+
+        guard let tracked = selection,
+              model.state != .paused || model.frameTime != tracked.frameTime else {
+            return
+        }
+
+        selection = nil
+        Task {
+            if await model.show(tracked.frameTime) {
+                selection = tracked
+            }
+        }
     }
 }

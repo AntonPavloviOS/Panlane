@@ -106,7 +106,7 @@ struct SubjectSelectionInstructions: View {
 
     private var title: some View {
         Text(titleResource)
-            .font(.title2.bold())
+            .font(Typography.sectionTitle)
             .foregroundStyle(Color(.textPrimary))
             .accessibilityAddTraits(.isHeader)
             .fixedSize(horizontal: false, vertical: true)

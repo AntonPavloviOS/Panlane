@@ -1,5 +1,5 @@
 //
-//  ObjectTrackingServiceTests.swift.swift
+//  ObjectTrackingServiceTests.swift
 //  Panlane
 //
 //  Created by Anton on 12/24/26.
@@ -12,21 +12,20 @@ import Testing
 
 @testable import Panlane
 
-@Suite("Object tracking")
+@Suite("Object tracking", .serialized)
 struct ObjectTrackingServiceTests {
 
     // MARK: - Tests
 
     @Test(
         "Follows the marker from the start and midpoint",
-        .serialized,
         arguments: [0, 25], [false, true]
     )
     func tracksMarker(startFrame: Int, longerAsset: Bool) async throws {
         let marker = try await loadMarker()
 
         // Keep the real two-second track. Simulate a longer container.
-        let video = longerAsset ? extendingDuration(of: marker) : marker
+        let video = longerAsset ? changingDuration(of: marker) : marker
 
         // The 96 x 96 marker starts at (64, 60)
         // and moves 8 pixels per frame.
@@ -89,10 +88,29 @@ struct ObjectTrackingServiceTests {
         #expect(abs(box.midX - expectedX) < 0.07)
     }
 
+    @Test("A video paused between two ticks of its clock can be tracked and exported")
+    func pausedPlayer() async throws {
+        let marker = try await loadMarker()
+        let video = changingDuration(of: marker, to: CMTime(value: 1187, timescale: 600))
+
+        let paused = CMTime(value: 523_456_789, timescale: 1_000_000_000)
+        let rect = CGRect(x: 168.0 / 640, y: 60.0 / 360, width: 96.0 / 640, height: 96.0 / 360)
+        let selection = try #require(SubjectSelection(normalizedRect: rect, frameTime: paused))
+
+        let tracking = try await ObjectTrackingService().trackForward(in: video, from: selection)
+        #expect(tracking.end == video.duration)
+        #expect(tracking.start <= paused)
+        #expect(tracking.rect(at: paused) != nil)
+
+        let preview = try await ReframingPreview.prepare(tracking: tracking, video: video)
+        let range = CMTimeRange(start: .zero, end: marker.duration)
+        #expect(VideoExportPlan(video: video, preview: preview, trackRange: range) != nil)
+    }
+
     @Test("Rejects a selection at the video track end inside a longer asset")
     func rejectsSelectionAfterLastFrame() async throws {
         let marker = try await loadMarker()
-        let video = extendingDuration(of: marker)
+        let video = changingDuration(of: marker)
         let selection = try makeSelection(at: marker.duration)
 
         await #expect(throws: ObjectTrackingError.invalidSelectionTime) {
@@ -167,10 +185,13 @@ struct ObjectTrackingServiceTests {
         )
     }
 
-    private func extendingDuration(of marker: ImportedVideo) -> ImportedVideo {
+    private func changingDuration(
+        of marker: ImportedVideo,
+        to duration: CMTime = CMTime(value: 3, timescale: 1)
+    ) -> ImportedVideo {
         ImportedVideo(
             source: marker.source,
-            duration: CMTime(value: 3, timescale: 1),
+            duration: duration,
             naturalSize: marker.naturalSize,
             preferredTransform: marker.preferredTransform,
             nominalFrameRate: marker.nominalFrameRate

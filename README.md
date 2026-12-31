@@ -34,13 +34,15 @@ The sample bundles a landscape video and the car’s bounds for each frame. Panl
 ### Video Playback
 
 - Play, pause and replay portrait or landscape videos at their original aspect ratio.
-- Scrub through the timeline. The player resumes only if the video was playing before you started seeking.
+- Scrub through the timeline and watch the frames as you drag. The player resumes only if the video was playing before you started seeking.
+- Hear the clip even when the iPhone is muted. The silent sample leaves music from other apps playing.
 - Playback pauses automatically when the app becomes inactive.
 
 ### Subject Selection and Object Tracking
 
 - Select a subject at a specific playback time and adjust the bounding box.
 - Track the subject frame by frame with Vision. You can cancel while analysis is running.
+- Return from the preview with **Edit**. Panlane restores the frame and the box, so you only adjust what you need.
 - Follow the tracking box during playback. If Panlane loses the subject, the player shows when tracking stopped.
 - If the subject disappears, Panlane looks for its colors and visual pattern across the frame. Tracking resumes automatically after several consistent matches. Ambiguous matches leave the last reliable crop in place.
 
@@ -64,7 +66,8 @@ The sample bundles a landscape video and the car’s bounds for each frame. Panl
 - The export sheet shows output dimensions and warns when the selected size enlarges the crop. After saving, it shows the finished file size when available.
 - Panlane saves a new MP4 and leaves the source intact. Compatible full-frame clips can keep their original encoding when the export requires no resizing or trimming.
 - Panlane keeps the source audio in sync and trims any audio that extends past the last video frame.
-- Cancel while rendering, retry a failed export or open Settings if Photos access is denied.
+- Cancel while rendering, retry a failed export or open Settings if Photos access is denied. If the iPhone runs out of storage or the app leaves the foreground, the message says how to fix it.
+- The screen stays on while Panlane imports, tracks or exports a video.
 - Panlane requests add-only access to Photos when you save a video.
 
 ### User Interface
@@ -80,8 +83,10 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 | Component | Responsibility |
 | --- | --- |
 | App | Application entry point |
+| Shared | Temporary files, progress, website links and advice after failures |
 | DesignSystem | Colors, typography, spacing and reusable UI components |
 | Home | Home screen, video selection and navigation |
+| Editor | Editing flow that combines selection, tracking, reframing and export |
 | VideoImport | File management, metadata extraction and validation |
 | VideoPlayback | Playback state, timeline controls and AVPlayer integration |
 | SubjectSelection | Selection gestures and mapping between player and video coordinates |
@@ -89,11 +94,16 @@ Panlane follows a feature-based architecture with MVVM and protocol-based depend
 | Reframing | Aspect ratios, crop geometry, camera motion and preview |
 | VideoExport | Video composition, MP4 rendering and saving to Photos |
 | SampleVideo | Bundled playback, frame bounds and the comparison demo |
+| Diagnostics | Signposts for Instruments and error causes in the device log |
 | Resources | Asset catalogs, localization and sample media |
+
+Each feature keeps its screens and view models at the top level, with views in `Components`, data types and errors in `Models`, and media processing in `Services`. Dependencies between features point one way.
 
 ### Engineering Decisions
 
-- **Shared crop path** — [ReframingTimeline](Panlane/Features/Reframing/ReframingTimeline.swift) computes the crop position at a given video timestamp. [VideoExportPlan](Panlane/Features/VideoExport/VideoExportPlan.swift) uses the same preview geometry to generate AVFoundation transform ramps.
+- **Shared crop path** — [ReframingTimeline](Panlane/Features/Reframing/Models/ReframingTimeline.swift) computes the crop position at a given video timestamp. [VideoExportPlan](Panlane/Features/VideoExport/Models/VideoExportPlan.swift) uses the same preview geometry to generate AVFoundation transform ramps.
+- **Exact media time** — A paused player can report nanoseconds while an iPhone movie counts in 1/600 s, and Core Media rounds their sum. [SubjectSelection](Panlane/Features/SubjectSelection/Models/SubjectSelection.swift) moves the selection onto the video clock, so tracking and export agree on every boundary.
+- **Live scrubbing** — [FrameFollower](Panlane/Features/VideoPlayback/Services/FrameFollower.swift) finishes one seek before it starts the next, so frames keep up with a fast drag. The crop and the tracking box use the time of the frame on screen.
 - **Export cancellation** — [VideoExportViewModel](Panlane/Features/VideoExport/VideoExportViewModel.swift) ignores late results from cancelled exports. Once Photos starts saving a file, the app waits for the result and prevents duplicate saves.
 - **State management** — Observable view models with explicit states for asynchronous operations and playback.
 - **Concurrency** — Swift Concurrency with task cancellation and main actor isolation for UI state.
@@ -149,7 +159,7 @@ The project configuration and CI workflow are the source of truth for developmen
 6. Tap **Choose video** and select a clip from Photos.
 7. Pause on a clear frame, select the subject and tap **Track subject**.
 8. Play the preview. Keep **9:16** or tap the selected ratio to choose **4:5** or **1:1**.
-9. Tap the export icon, choose a quality or keep **Auto**, then tap **Save to Photos**. Allow Panlane to add videos if prompted.
+9. Tap **Export**, choose a quality or keep **Auto**, then tap **Save to Photos**. Allow Panlane to add videos if prompted.
 
 <details>
 <summary><strong>Adding Videos to the Simulator</strong></summary>
@@ -214,7 +224,8 @@ Current source-line coverage is also available through the Codecov badge and [Co
 - Import cancellation and retry behavior
 - Concurrent import operations
 - Playback state transitions
-- Timeline scrubbing and boundary conditions
+- Timeline scrubbing, live preview frames and boundary conditions
+- Selection times that do not fit the video clock
 - Interrupted and cancelled seek operations
 - Playback error handling
 - Forward tracking, confidence loss and partial tracking results
@@ -222,6 +233,7 @@ Current source-line coverage is also available through the Codecov badge and [Co
 - Preview and export framing across video orientations
 - Rendered MP4 dimensions, frame rate, duration and audio trimming
 - Photos permission denial, cancellation, retry and duplicate save prevention
+- Advice for full storage and interrupted work
 
 </details>
 

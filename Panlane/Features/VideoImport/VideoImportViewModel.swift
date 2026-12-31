@@ -107,6 +107,7 @@ final class VideoImportViewModel {
             } catch is CancellationError {
                 result = .idle
             } catch {
+                Diagnostics.record(error, during: "Import")
                 result = .failed(error)
             }
 

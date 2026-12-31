@@ -29,7 +29,7 @@ struct AboutSheet: View {
                 heading
                 links
                 Text(.aboutDeveloper)
-                    .font(.footnote)
+                    .font(Typography.caption)
                     .foregroundStyle(Color(.textSecondary))
                     .multilineTextAlignment(.center)
             }
@@ -72,24 +72,18 @@ struct AboutSheet: View {
 
     private var links: some View {
         VStack(spacing: 0) {
-            if let url = AppLinks.privacyPolicy {
-                link(.homePrivacyPolicy, icon: "hand.raised", url: url)
-            }
-            if AppLinks.privacyPolicy != nil, AppLinks.support != nil {
-                Divider()
-            }
-            if let url = AppLinks.support {
-                link(.homeSupport, icon: "envelope", url: url)
-            }
+            link(.homePrivacyPolicy, icon: "hand.raised", to: .privacyPolicy)
+            Divider()
+            link(.homeSupport, icon: "envelope", to: .support)
         }
         .padding(.horizontal, Spacing.medium)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(.surface), in: RoundedRectangle(cornerRadius: LayoutMetrics.panelCornerRadius))
     }
 
     // MARK: - Private Methods
 
-    private func link(_ title: LocalizedStringResource, icon: String, url: URL) -> some View {
-        Link(destination: url) {
+    private func link(_ title: LocalizedStringResource, icon: String, to page: AppLink) -> some View {
+        Link(destination: page.url) {
             HStack(spacing: Spacing.medium) {
                 Image(systemName: icon)
                     .foregroundStyle(Color.accentColor)
@@ -104,7 +98,7 @@ struct AboutSheet: View {
             }
             .font(.subheadline)
             .padding(.vertical, Spacing.small)
-            .frame(minHeight: 44)
+            .frame(minHeight: LayoutMetrics.minimumTapTarget)
             .contentShape(Rectangle())
         }
     }

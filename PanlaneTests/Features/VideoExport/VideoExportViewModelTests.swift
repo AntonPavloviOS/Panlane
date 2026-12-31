@@ -176,7 +176,7 @@ struct VideoExportViewModelTests {
         let operation = try #require(model.start(video: video, preview: preview))
         await operation.wait()
 
-        #expect(model.state == .failed)
+        #expect(model.state == .failed(nil))
         let urls = await partials.urls
         let url = try #require(urls.first)
         #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
@@ -203,12 +203,37 @@ struct VideoExportViewModelTests {
         let operation = try #require(model.start(video: video, preview: preview))
         await operation.wait()
 
-        #expect(model.state == .failed)
+        #expect(model.state == .failed(.storageFull))
         let urls = await attempts.urls
         let url = try #require(urls.first)
         #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
         let directory = url.deletingLastPathComponent()
         #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
+    }
+
+    @Test("Leaving the app during an export explains the failure, whatever the error says")
+    func leftForeground() async throws {
+        let gate = AsyncStream<CheckedContinuation<Void, Never>>.makeStream()
+        let steps = ExportSteps(render: { _ in
+            await withCheckedContinuation { reply in
+                gate.continuation.yield(reply)
+            }
+            throw VideoExportError.unsupportedExport
+        })
+        var iterator = gate.stream.makeAsyncIterator()
+        let model = VideoExportViewModel(exporter: steps, library: steps)
+
+        for leavesApp in [true, false] {
+            let operation = try #require(model.start(video: video, preview: preview))
+            let replyValue = await iterator.next()
+            let reply = try #require(replyValue)
+            if leavesApp { model.didEnterBackground() }
+            reply.resume()
+            await operation.wait()
+
+            let expected: MediaFailure? = leavesApp ? .interrupted : nil
+            #expect(model.state == .failed(expected))
+        }
     }
 
     @Test("Rendering errors do not reach Photos")
@@ -220,7 +245,7 @@ struct VideoExportViewModelTests {
         let model = VideoExportViewModel(exporter: steps, library: steps)
         let operation = try #require(model.start(video: video, preview: preview))
         await operation.wait()
-        #expect(model.state == .failed)
+        #expect(model.state == .failed(nil))
         #expect(!model.isBusy)
     }
 
@@ -237,7 +262,7 @@ struct VideoExportViewModelTests {
         let model = VideoExportViewModel(exporter: steps, library: steps)
         let first = try #require(model.start(video: video, preview: preview))
         await first.wait()
-        #expect(model.state == .failed)
+        #expect(model.state == .failed(.storageFull))
 
         let second = try #require(model.start(video: video, preview: preview))
         await second.wait()

@@ -51,6 +51,14 @@ struct HomeScreen: View {
         )
     }
 
+    private var importErrorMessage: LocalizedStringResource {
+        guard case .failed(let error) = viewModel.state, viewModel.canRetry else {
+            return .videoImportInvalidVideo
+        }
+
+        return MediaFailure(error)?.message ?? .videoImportErrorMessage
+    }
+
     // MARK: - Initialization
 
     init(viewModel: VideoImportViewModel = VideoImportViewModel()) {
@@ -76,6 +84,7 @@ struct HomeScreen: View {
                 }
         }
         .preferredColorScheme(.dark)
+        .keepsScreenAwake(while: viewModel.isImporting)
     }
 
     // MARK: - Navigation
@@ -148,11 +157,7 @@ struct HomeScreen: View {
 
             Button(.commonCancel, role: .cancel) {}
         } message: {
-            if viewModel.canRetry {
-                Text(.videoImportErrorMessage)
-            } else {
-                Text(.videoImportInvalidVideo)
-            }
+            Text(importErrorMessage)
         }
     }
 

@@ -1,5 +1,5 @@
 //
-//  VideoPlaybackContent.swift.swift
+//  VideoPlaybackContent.swift
 //  Panlane
 //
 //  Created by Anton on 12/24/26.
@@ -87,12 +87,12 @@ private struct PlaybackViewport: ViewModifier {
 
     func body(content: Content) -> some View {
         let playing = model.state == .playing
-        let stillTime: CMTime? = playing ? nil : model.player.currentTime()
+        let stillTime: CMTime? = playing ? nil : model.frameTime
         let paused = layout.preview == nil || !playing
 
         GeometryReader { viewport in
             TimelineView(.animation(paused: paused)) { _ in
-                let time = stillTime ?? model.player.currentTime()
+                let time = stillTime ?? model.frameTime
                 let frames = layout.frames(at: time, in: viewport.size, spacing: Spacing.small)
 
                 panes(content, frames: frames)

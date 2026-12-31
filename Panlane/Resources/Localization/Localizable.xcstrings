@@ -192,6 +192,30 @@
         }
       }
     },
+    "mediaFailureInterrupted" : {
+      "comment" : "Shown when import, tracking or export stopped because the app left the foreground.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processing was interrupted. Keep Panlane open until it finishes."
+          }
+        }
+      }
+    },
+    "mediaFailureStorageFull" : {
+      "comment" : "Shown when import or export runs out of disk space.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There isn’t enough storage on this iPhone. Free up some space, then try again."
+          }
+        }
+      }
+    },
     "objectTrackingAction" : {
       "comment" : "Button that starts subject tracking.",
       "extractionState" : "manual",
@@ -265,13 +289,13 @@
       }
     },
     "objectTrackingOnDevice" : {
-      "comment" : "Explains where tracking runs.",
+      "comment" : "Explains where tracking runs. Leaving the app can interrupt it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Processing on your device"
+            "value" : "Processing on your device. Keep Panlane open."
           }
         }
       }
@@ -564,18 +588,6 @@
         }
       }
     },
-    "subjectSelectionReframeVideo" : {
-      "comment" : "Button that starts automatic video reframing.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reframe video"
-          }
-        }
-      }
-    },
     "subjectSelectionVerticalPosition" : {
       "comment" : "Vertical position of the selection box relative to the top edge of the video.",
       "extractionState" : "manual",
@@ -668,6 +680,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export 4:5 video"
+          }
+        }
+      }
+    },
+    "videoExportKeepOpen" : {
+      "comment" : "Hint below the export progress. Leaving the app can interrupt rendering.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Panlane open until the video is saved."
           }
         }
       }
@@ -769,6 +793,7 @@
       }
     },
     "videoExportAspectRatio" : {
+      "comment" : "Label for the output shape in the export settings.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -780,6 +805,7 @@
       }
     },
     "videoExportResolution" : {
+      "comment" : "Label for the output size in pixels in the export settings.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -791,6 +817,7 @@
       }
     },
     "videoExportFormat" : {
+      "comment" : "Label for the file type in the export settings.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -814,6 +841,7 @@
       }
     },
     "videoExportHeading" : {
+      "comment" : "Heading of the export sheet.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -825,6 +853,7 @@
       }
     },
     "videoExportReadyMessage" : {
+      "comment" : "Text below the export heading, before rendering starts.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

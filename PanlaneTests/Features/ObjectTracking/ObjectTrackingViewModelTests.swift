@@ -129,6 +129,23 @@ struct ObjectTrackingViewModelTests {
         #expect((actual as? ObjectTrackingError) == error)
     }
 
+    @Test("Leaving the app marks only the pass that was running")
+    func leftForeground() async throws {
+        model.didEnterBackground()
+        #expect(!model.leftForeground)
+
+        let (operation, reply) = try await start()
+        model.didEnterBackground()
+        reply.resume(throwing: VideoFrameReaderError.readingFailed)
+        await operation.wait()
+        #expect(model.leftForeground)
+
+        let (retry, secondReply) = try await start()
+        #expect(!model.leftForeground)
+        secondReply.resume(throwing: CancellationError())
+        await retry.wait()
+    }
+
     @Test("Service cancellation returns to idle")
     func serviceCancellation() async throws {
         let (operation, reply) = try await start()

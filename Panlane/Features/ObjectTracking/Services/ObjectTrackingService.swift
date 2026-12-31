@@ -17,10 +17,19 @@ import CoreML
 
 nonisolated struct ObjectTrackingService: ObjectTracking {
 
+    // MARK: - Nested Types
+
+    private nonisolated struct Request: Sendable {
+        let video: ImportedVideo
+        let selection: SubjectSelection
+        let end: CMTime
+        let orientation: CGImagePropertyOrientation
+    }
+
     // MARK: - Static Properties
 
     private static let events = OSSignposter(
-        subsystem: Bundle.main.bundleIdentifier ?? "Panlane",
+        subsystem: Diagnostics.subsystem,
         category: "PanlaneVision"
     )
 
@@ -50,39 +59,36 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             throw ObjectTrackingError.unsupportedOrientation
         }
 
+        let bounds = try await VideoFrameReader().bounds(of: video)
+        guard let subject = selection.anchored(from: bounds.start, to: bounds.end) else {
+            throw ObjectTrackingError.invalidSelectionTime
+        }
+
+        let request = Request(video: video, selection: subject, end: bounds.end, orientation: orientation)
         return try await VisionFrameScaler.withFallback(for: video.naturalSize) { scaler in
-            try await readTimeline(
-                in: video,
-                from: selection,
-                orientation: orientation,
-                scaler: scaler,
-                onProgress: onProgress
-            )
+            try await readTimeline(request, scaler: scaler, onProgress: onProgress)
         }
     }
 
     // MARK: - Private Methods
 
     private func readTimeline(
-        in video: ImportedVideo,
-        from selection: SubjectSelection,
-        orientation: CGImagePropertyOrientation,
+        _ request: Request,
         scaler: VisionFrameScaler?,
         onProgress: TrackingProgress?
     ) async throws -> TrackingTimeline {
-        let start = selection.frameTime
-        let session = try TrackingSession(selection: selection)
+        let orientation = request.orientation
+        let session = try TrackingSession(selection: request.selection)
         var tracking = AutomaticTracking(
-            selection: selection,
-            duration: video.duration,
+            selection: request.selection,
+            duration: request.video.duration,
             warmupFrames: session.warmupFrames
         )
 
-        let range: CMTimeRange
         do {
-            range = try await VideoFrameReader().readFrames(
-                from: video,
-                in: CMTimeRange(start: start, end: video.duration),
+            _ = try await VideoFrameReader().readFrames(
+                from: request.video,
+                in: CMTimeRange(start: request.selection.frameTime, end: request.end),
                 state: &tracking,
                 onProgress: onProgress,
                 prepare: { tracking, time, buffer -> AutomaticTracking.PreparedFrame<ImageRequestHandler>? in
@@ -110,7 +116,7 @@ nonisolated struct ObjectTrackingService: ObjectTracking {
             throw ObjectTrackingError.noObservations
         }
 
-        let result = try tracking.finish(at: range.end)
+        let result = try tracking.finish(at: request.end)
         let prepared = tracking.preparedFrames
         let skipped = tracking.skippedFrames
         Self.events.emitEvent(
@@ -184,144 +190,5 @@ private actor TrackingSession {
         request.setComputeDevice(cpu, for: .main)
         #endif
         return request
-    }
-}
-
-// MARK: - Forward Track Builder
-
-nonisolated struct ForwardTrackBuilder {
-
-    // MARK: - Configuration
-
-    private static let minimumConfidence: Float = 0.10
-
-    private static let lossDelay = CMTime(
-        value: 1,
-        timescale: 5
-    )
-
-    // MARK: - Properties
-
-    private let selection: SubjectSelection
-    private let warmupFrames: Int
-
-    private var frameCount = 0
-    private var lastFrameTime: CMTime?
-    private var weakSince: CMTime?
-    private var samples: [TrackingSample] = []
-
-    // MARK: - Initialization
-
-    init(
-        selection: SubjectSelection,
-        warmupFrames: Int = 0
-    ) {
-        self.selection = selection
-        self.warmupFrames = warmupFrames
-    }
-
-    // MARK: - Sample Processing
-
-    mutating func append(
-        at time: CMTime,
-        rect: CGRect?,
-        confidence: Float
-    ) throws {
-        guard time.isNumeric,
-              time >= selection.frameTime else {
-            throw ObjectTrackingError.invalidTimeline
-        }
-
-        if let lastFrameTime, time <= lastFrameTime {
-            throw ObjectTrackingError.invalidTimeline
-        }
-
-        guard confidence.isFinite,
-              (0 ... 1).contains(confidence) else {
-            throw ObjectTrackingError.invalidObservation(
-                at: time
-            )
-        }
-
-        lastFrameTime = time
-        frameCount += 1
-
-        if samples.isEmpty,
-           frameCount <= warmupFrames,
-           rect == nil || confidence == 0 {
-            return
-        }
-
-        // A reliable frame must not erase a gap that already reached the limit.
-        try checkLoss(at: time)
-
-        let bounds = CGRect(
-            x: 0,
-            y: 0,
-            width: 1,
-            height: 1
-        )
-
-        let visibleRect = rect?.intersection(bounds) ?? .null
-
-        guard confidence >= Self.minimumConfidence,
-              !visibleRect.isEmpty else {
-            if weakSince == nil {
-                weakSince = time
-            }
-
-            return
-        }
-
-        guard let sample = TrackingSample(
-            frameTime: time,
-            normalizedRect: visibleRect,
-            confidence: confidence
-        ) else {
-            throw ObjectTrackingError.invalidObservation(
-                at: time
-            )
-        }
-
-        weakSince = nil
-        samples.append(sample)
-    }
-
-    // MARK: - Completion
-
-    func finish(at end: CMTime) throws -> SubjectTrack {
-        try checkLoss(at: end)
-
-        guard !samples.isEmpty else {
-            throw ObjectTrackingError.noObservations
-        }
-
-        guard let track = SubjectTrack(
-            selection: selection,
-            samples: samples
-        ) else {
-            throw ObjectTrackingError.invalidTimeline
-        }
-
-        return track
-    }
-
-    // MARK: - Tracking Loss
-
-    private func checkLoss(at time: CMTime) throws {
-        guard let weakSince,
-              CMTimeSubtract(time, weakSince) >= Self.lossDelay else {
-            return
-        }
-
-        // End the track at the first unreliable frame
-        // once the loss has been confirmed.
-        throw ObjectTrackingError.subjectLost(
-            at: weakSince,
-            partialTrack: SubjectTrack(
-                selection: selection,
-                samples: samples
-            )
-        )
     }
 }

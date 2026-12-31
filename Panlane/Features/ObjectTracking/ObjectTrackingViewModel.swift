@@ -42,6 +42,7 @@ final class ObjectTrackingViewModel {
 
     private(set) var state: State = .idle
     private(set) var progress: Double = 0
+    private(set) var leftForeground = false
 
     // MARK: - Private Properties
 
@@ -81,6 +82,7 @@ final class ObjectTrackingViewModel {
         generation += 1
         let currentGeneration = generation
         progress = 0
+        leftForeground = false
         state = .analyzing
 
         let task = Task { [weak self, service] in
@@ -115,6 +117,7 @@ final class ObjectTrackingViewModel {
             } catch is CancellationError {
                 result = .idle
             } catch {
+                Diagnostics.record(error, during: "Tracking")
                 result = .failed(error)
             }
 
@@ -128,6 +131,10 @@ final class ObjectTrackingViewModel {
         trackingTask = task
 
         return TrackingOperation(task: task)
+    }
+
+    func didEnterBackground() {
+        if isAnalyzing { leftForeground = true }
     }
 
     func reset() {

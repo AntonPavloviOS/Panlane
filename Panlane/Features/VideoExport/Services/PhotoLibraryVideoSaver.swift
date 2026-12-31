@@ -49,6 +49,16 @@ nonisolated struct PhotoLibraryVideoSaver: VideoSaving {
         defer { withExtendedLifetime(file) {} }
 
         let url = file.url
+        do {
+            try await addVideo(at: url, moving: true)
+        } catch where FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
+            try await addVideo(at: url, moving: false)
+        }
+    }
+
+    // MARK: - Private Methods
+
+    private func addVideo(at url: URL, moving: Bool) async throws {
         let creationDate = Date()
         let timeZone = TimeZone.current
 
@@ -62,10 +72,12 @@ nonisolated struct PhotoLibraryVideoSaver: VideoSaving {
                 request.setValue(timeZone, forKey: "timeZone")
             }
 
+            let options = PHAssetResourceCreationOptions()
+            options.shouldMoveFile = moving
             request.addResource(
                 with: .video,
                 fileURL: url,
-                options: nil
+                options: options
             )
         }
     }
