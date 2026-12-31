@@ -30,6 +30,7 @@ struct VideoExportSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model = VideoExportViewModel()
 
     // MARK: - Computed Properties
@@ -86,6 +87,12 @@ struct VideoExportSheet: View {
         .presentationBackground(Color(.appBackground))
         .interactiveDismissDisabled(model.isBusy)
         .sensoryFeedback(.success, trigger: model.hasSaved) { _, saved in saved }
+        .keepsScreenAwake(while: model.isBusy)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                model.didEnterBackground()
+            }
+        }
         .onDisappear { model.cancel() }
     }
 
@@ -100,13 +107,18 @@ struct VideoExportSheet: View {
 
             if preview.isPastVideo(at: video.duration) {
                 Text(.videoExportAudioEnd)
-                    .font(.footnote)
+                    .font(Typography.caption)
                     .foregroundStyle(Color(.textSecondary))
             }
         case .requestingAccess:
             progress(.videoExportAccess)
         case .exporting:
             CircularProgressView(progress: model.exportProgress, title: .videoExportRendering)
+
+            Text(.videoExportKeepOpen)
+                .font(.subheadline)
+                .foregroundStyle(Color(.textSecondary))
+                .multilineTextAlignment(.center)
         case .saving:
             progress(.videoExportSaving)
         case .saved(let quality, let bytes):
@@ -120,8 +132,8 @@ struct VideoExportSheet: View {
             }
         case .denied:
             heading(.videoExportDenied, icon: "lock.circle")
-        case .failed:
-            heading(.videoExportFailed, icon: "exclamationmark.triangle")
+        case .failed(let failure):
+            heading(failure?.message ?? .videoExportFailed, icon: "exclamationmark.triangle")
             qualityOptions
         }
     }
@@ -137,7 +149,7 @@ struct VideoExportSheet: View {
 
             VStack(alignment: .leading, spacing: Spacing.xSmall) {
                 Text(.videoExportHeading)
-                    .font(.title2.bold())
+                    .font(Typography.sectionTitle)
                     .accessibilityAddTraits(.isHeader)
 
                 Text(.videoExportReadyMessage)
@@ -186,7 +198,7 @@ struct VideoExportSheet: View {
                     exportRow(.videoExportResolution, value: "\(Int(size.width)) × \(Int(size.height))")
                 } else {
                     Text(.videoExportSizeUnavailable)
-                        .font(.footnote)
+                        .font(Typography.caption)
                 }
 
                 Divider()
@@ -195,14 +207,14 @@ struct VideoExportSheet: View {
             }
             .font(.subheadline)
             .padding(Spacing.medium)
-            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+            .background(Color(.surface), in: RoundedRectangle(cornerRadius: LayoutMetrics.panelCornerRadius))
 
             if model.quality.requiresUpscaling(
                 for: video.displaySize,
                 aspectRatio: preview.aspectRatio
             ) {
                 Text(.videoExportUpscaling)
-                    .font(.footnote)
+                    .font(Typography.caption)
                     .foregroundStyle(Color(.textSecondary))
             }
         }
@@ -240,7 +252,7 @@ struct VideoExportSheet: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color(.textSecondary))
-            .frame(minHeight: 44)
+            .frame(minHeight: LayoutMetrics.minimumTapTarget)
         }
     }
 
@@ -275,6 +287,7 @@ struct VideoExportSheet: View {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(Color(.textPrimary))
+                .multilineTextAlignment(.center)
         }
     }
 

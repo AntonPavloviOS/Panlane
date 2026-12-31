@@ -112,10 +112,10 @@ nonisolated struct VideoExportPlan: Sendable {
                 let current = transform(at: next)
                 if current != previous {
                     if cursor < sample {
-                        append(CMTimeRange(start: cursor, end: sample), previous, previous)
+                        append(segment(from: cursor, to: sample), previous, previous)
                     }
 
-                    append(CMTimeRange(start: sample, end: next), previous, current)
+                    append(segment(from: sample, to: next), previous, current)
                     cursor = next
                     previous = current
                 }
@@ -126,7 +126,20 @@ nonisolated struct VideoExportPlan: Sendable {
         try Task.checkCancellation()
         // A stationary video needs only one ramp, regardless of its duration.
         if cursor < timeRange.end {
-            append(CMTimeRange(start: cursor, end: timeRange.end), previous, previous)
+            append(segment(from: cursor, to: timeRange.end), previous, previous)
         }
+    }
+
+    // MARK: - Private Methods
+
+    private func segment(from start: CMTime, to end: CMTime) -> CMTimeRange {
+        var range = CMTimeRange(start: start, end: end)
+        while range.end > end, range.duration > .zero {
+            range.duration = CMTimeSubtract(
+                range.duration,
+                CMTime(value: 1, timescale: range.duration.timescale)
+            )
+        }
+        return range
     }
 }

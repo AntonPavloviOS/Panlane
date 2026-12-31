@@ -86,7 +86,10 @@ struct HomeView: View {
                 Image(systemName: "info.circle")
                     .font(.title2)
                     .foregroundStyle(Color(.textSecondary))
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(
+                        minWidth: LayoutMetrics.minimumTapTarget,
+                        minHeight: LayoutMetrics.minimumTapTarget
+                    )
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

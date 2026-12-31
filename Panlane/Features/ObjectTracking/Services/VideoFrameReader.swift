@@ -13,7 +13,7 @@ nonisolated struct VideoFrameReader: Sendable {
     // MARK: - Nested Types
 
     private nonisolated enum DecodedFrame<Frame: Sendable>: Sendable {
-        case outsideRange
+        case skipped
         case frame(CMTime, Frame?)
     }
 
@@ -133,10 +133,17 @@ nonisolated struct VideoFrameReader: Sendable {
         prepare: @escaping @Sendable (inout State, CMTime, CVPixelBuffer) throws -> Frame?
     ) throws -> (inout State) async throws -> DecodedFrame<Frame>? {
         let range = reader.timeRange
+        var previous = CMTime.negativeInfinity
         let decode: (inout State, CMSampleBuffer) throws -> DecodedFrame<Frame> = { state, sample in
-            try decodeFrame(sample, in: range) { time, buffer in
-                try prepare(&state, time, buffer)
+            guard let time = try frameTime(of: sample, in: range), time > previous else {
+                return .skipped
             }
+            guard let buffer = sample.imageBuffer else {
+                throw VideoFrameReaderError.invalidFrame
+            }
+
+            previous = time
+            return .frame(time, try prepare(&state, time, buffer))
         }
 
         if #available(iOS 26.0, *) {
@@ -174,27 +181,22 @@ nonisolated struct VideoFrameReader: Sendable {
         }
     }
 
-    // MARK: - Frame Decoding
+    // MARK: - Frame Timing
 
-    private func decodeFrame<Frame: Sendable>(
-        _ sampleBuffer: CMSampleBuffer,
-        in range: CMTimeRange,
-        prepare: (CMTime, CVPixelBuffer) throws -> Frame?
-    ) throws -> DecodedFrame<Frame> {
-        let frameTime = sampleBuffer.presentationTimeStamp
+    private func frameTime(of sample: CMSampleBuffer, in range: CMTimeRange) throws -> CMTime? {
+        let start = sample.presentationTimeStamp
+        guard start.isNumeric else { throw VideoFrameReaderError.invalidFrameTime }
+        return Self.presentationTime(start: start, duration: sample.duration, in: range)
+    }
 
-        guard frameTime.isNumeric else {
-            throw VideoFrameReaderError.invalidFrameTime
-        }
+    // MARK: - Methods
 
-        // Ignore pre-roll before it can update the appearance model or the search history.
-        guard frameTime >= range.start, frameTime < range.end else { return .outsideRange }
+    static func presentationTime(start: CMTime, duration: CMTime, in range: CMTimeRange) -> CMTime? {
+        guard start < range.end else { return nil }
+        guard start < range.start else { return start }
 
-        guard let pixelBuffer = sampleBuffer.imageBuffer else {
-            throw VideoFrameReaderError.invalidFrame
-        }
-
-        return .frame(frameTime, try prepare(frameTime, pixelBuffer))
+        guard duration.isNumeric, CMTimeAdd(start, duration) > range.start else { return nil }
+        return range.start
     }
 
     // MARK: - Reading Result
@@ -223,21 +225,21 @@ nonisolated struct VideoFrameReader: Sendable {
 
     // MARK: - Video Track
 
-    /// Resolve the same track bounds after an early stop, without decoding frames again.
-    func videoTrackEnd(in video: ImportedVideo, from start: CMTime) async throws -> CMTime {
+    func bounds(of video: ImportedVideo) async throws -> (start: CMTime, end: CMTime) {
         try Task.checkCancellation()
         let asset = AVURLAsset(url: video.url)
         let track = try await videoTrack(in: asset)
         let range = try await track.load(.timeRange)
         try Task.checkCancellation()
 
-        return try Self.readingRange(
-            requested: CMTimeRange(start: start, end: video.duration),
-            track: range
-        ).end
+        let start = max(.zero, range.start)
+        let end = min(video.duration, range.end)
+        guard start.isNumeric, end.isNumeric, start < end else {
+            throw VideoFrameReaderError.invalidTimeRange
+        }
+        return (start, end)
     }
 
-    // Tracking and export must agree on the first enabled, playable video track.
     func videoTrack(
         in asset: AVURLAsset
     ) async throws -> AVAssetTrack {
@@ -247,20 +249,11 @@ nonisolated struct VideoFrameReader: Sendable {
 
         try Task.checkCancellation()
 
-        for track in tracks {
-            let (isEnabled, isPlayable) = try await track.load(
-                .isEnabled,
-                .isPlayable
-            )
-
-            try Task.checkCancellation()
-
-            if isEnabled && isPlayable {
-                return track
-            }
+        guard let track = try await tracks.firstPlayable() else {
+            throw VideoFrameReaderError.missingVideoTrack
         }
 
-        throw VideoFrameReaderError.missingVideoTrack
+        return track
     }
 
     // MARK: - Output

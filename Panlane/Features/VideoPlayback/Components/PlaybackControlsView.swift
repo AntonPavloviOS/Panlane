@@ -161,7 +161,7 @@ struct PlaybackControlsView: View {
     private func adjustPlaybackPosition(
         _ direction: AccessibilityAdjustmentDirection
     ) {
-        guard model.canTogglePlayback else { return }
+        guard model.canScrub else { return }
 
         let target: Double
 

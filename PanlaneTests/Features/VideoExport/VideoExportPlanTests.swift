@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import CoreMedia
+import Foundation
 import Testing
 
 @testable import Panlane
@@ -148,6 +149,27 @@ struct VideoExportPlanTests {
         #expect(cursor == end)
     }
 
+    @Test("Segments never overlap, even on clocks without a common timescale")
+    func unrelatedClocks() throws {
+        let clocks: [(movie: CMTimeScale, track: CMTimeScale)] = [
+            (177_968, 74_452), (194_854, 155_804), (103_030, 52_970), (190_844, 12_528), (150_927, 26_025),
+        ]
+
+        for clock in clocks {
+            let plan = try makePlan(movieClock: clock.movie, trackClock: clock.track)
+            var cursor = plan.timeRange.start
+            var count = 0
+            try plan.forEachRamp { interval, _, _ in
+                #expect(interval.start >= cursor)
+                #expect(interval.duration > .zero)
+                cursor = interval.end
+                count += 1
+            }
+            #expect(count > 50)
+            #expect(cursor <= plan.timeRange.end)
+        }
+    }
+
     @Test("Frame timing fallback", arguments: [Float(0), 24, 25, 29.97, 30, 59.94, 60])
     func frameTiming(rate: Float) throws {
         let plan = try makePlan(ExportFixture.video(rate: rate))
@@ -183,6 +205,40 @@ struct VideoExportPlanTests {
                 video: video, preview: preview, trackRange: trackRange, quality: quality
             )
         )
+    }
+
+    private func makePlan(movieClock: CMTimeScale, trackClock: CMTimeScale) throws -> VideoExportPlan {
+        let ticks = Int64(trackClock) / 30
+        let trackEnd = CMTime(value: 90 * ticks, timescale: trackClock)
+        let duration = trackEnd.convertScale(movieClock, method: .roundTowardZero)
+        let boxes = (0 ..< 90).map { frame in
+            CGRect(x: 0.4 + 0.3 * sin(Double(frame) * 0.05), y: 0.4, width: 0.1, height: 0.2)
+        }
+        let video = ImportedVideo(
+            source: .sample(URL(fileURLWithPath: "/unused.mp4")),
+            duration: duration,
+            naturalSize: CGSize(width: 1920, height: 1080),
+            preferredTransform: .identity,
+            nominalFrameRate: 30
+        )
+
+        let paused = try #require(
+            SubjectSelection(
+                normalizedRect: boxes[0],
+                frameTime: CMTime(value: 420_946_507, timescale: 1_000_000_000)
+            )
+        )
+        let selection = try #require(paused.anchored(from: .zero, to: duration))
+        let samples = boxes.enumerated().compactMap { index, box -> TrackingSample? in
+            let time = CMTime(value: Int64(index) * ticks, timescale: trackClock)
+            guard time >= selection.frameTime, time < duration else { return nil }
+            return TrackingSample(frameTime: time, normalizedRect: box, confidence: 1)
+        }
+        let track = try #require(SubjectTrack(selection: selection, samples: samples))
+        let timeline = TrackingTimeline(track: track, end: duration)
+        let preview = try #require(ReframingPreview(tracking: timeline, video: video, videoTrackEnd: duration))
+        let range = CMTimeRange(start: .zero, end: trackEnd)
+        return try #require(VideoExportPlan(video: video, preview: preview, trackRange: range))
     }
 
     private func checkFrame(of video: ImportedVideo) throws {

@@ -26,7 +26,7 @@ struct SubjectSelectionOverlay: View {
 
     private var normalizedMinimumBoxSize: CGSize {
         let rect = mapper.videoRect
-        let side = CGFloat(Metrics.minimumSelectionSide)
+        let side = LayoutMetrics.minimumTapTarget
 
         return CGSize(
             width: min(1, side / rect.width),
@@ -39,7 +39,6 @@ struct SubjectSelectionOverlay: View {
     private enum Metrics {
         static let initialSizeRatio: CGFloat = 0.25
         static let minimumInitialSide: CGFloat = 56
-        static let minimumSelectionSide: CGFloat = 44
         static let borderWidth: CGFloat = 2
         static let handleDiameter: CGFloat = 12
         static let minimumDragDistance: CGFloat = 4
@@ -227,15 +226,10 @@ struct SubjectSelectionOverlay: View {
             return selection.moved(by: translation)
 
         case .resize(let corner):
-            let minimumSize = CGSize(
-                width: Metrics.minimumSelectionSide / videoRect.width,
-                height: Metrics.minimumSelectionSide / videoRect.height
-            )
-
             return selection.resized(
                 from: corner,
                 by: translation,
-                minimumSize: minimumSize
+                minimumSize: normalizedMinimumBoxSize
             )
         }
     }

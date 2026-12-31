@@ -18,9 +18,29 @@ final class PanlaneUITests: XCTestCase {
     // MARK: - Tests
 
     @MainActor
-    func testExample() throws {
+    func testHomeOffersBothWaysToStart() {
         let app = XCUIApplication()
         app.launch()
+
+        XCTAssertTrue(app.buttons["Choose video"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Try sample video"].exists)
+    }
+
+    @MainActor
+    func testAboutOpensAndCloses() {
+        let app = XCUIApplication()
+        app.launch()
+
+        let about = app.buttons["home.about"]
+        XCTAssertTrue(about.waitForExistence(timeout: 10))
+        about.tap()
+
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+
+        about.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
     }
 
     @MainActor

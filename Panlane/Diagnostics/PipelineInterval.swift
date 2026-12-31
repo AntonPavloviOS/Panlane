@@ -5,7 +5,6 @@
 //  Created by Anton on 12/28/26.
 //
 
-import Foundation
 import os
 
 /// One interval per operation. Only static stage names appear in Instruments.
@@ -14,7 +13,7 @@ nonisolated struct PipelineInterval {
     // MARK: - Static Properties
 
     private static let signposter = OSSignposter(
-        subsystem: Bundle.main.bundleIdentifier ?? "Panlane",
+        subsystem: Diagnostics.subsystem,
         category: "PanlanePipeline"
     )
 

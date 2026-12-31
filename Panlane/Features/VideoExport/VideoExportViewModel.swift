@@ -20,7 +20,7 @@ final class VideoExportViewModel {
         case saving
         case saved(quality: VideoExportQuality, byteCount: Int64?)
         case denied
-        case failed
+        case failed(MediaFailure?)
     }
 
     nonisolated struct Operation: Sendable {
@@ -53,6 +53,9 @@ final class VideoExportViewModel {
 
     @ObservationIgnored
     private var generation = 0
+
+    @ObservationIgnored
+    private var leftForeground = false
 
     // MARK: - Computed Properties
 
@@ -92,6 +95,7 @@ final class VideoExportViewModel {
         generation += 1
         let currentGeneration = generation
         exportProgress = 0
+        leftForeground = false
         state = .requestingAccess
 
         let task = Task { [weak self, library, exporter] in
@@ -127,13 +131,18 @@ final class VideoExportViewModel {
                 try await library.save(file)
                 self.state = .saved(quality: requested, byteCount: bytes)
             } catch {
-                guard !Task.isCancelled else { return }
-                self?.state = .failed
+                guard !Task.isCancelled, let self else { return }
+                Diagnostics.record(error, during: "Export")
+                self.state = .failed(MediaFailure(error, leftForeground: self.leftForeground))
             }
         }
 
         operation = task
         return Operation(task: task)
+    }
+
+    func didEnterBackground() {
+        if isBusy { leftForeground = true }
     }
 
     func cancel() {

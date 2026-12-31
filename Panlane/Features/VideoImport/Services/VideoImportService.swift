@@ -125,20 +125,11 @@ nonisolated struct VideoImportService: VideoImporting {
             throw VideoImportError.missingVideoTrack
         }
 
-        for track in tracks {
-            let (isEnabled, isPlayable) = try await track.load(
-                .isEnabled,
-                .isPlayable
-            )
-
-            try Task.checkCancellation()
-
-            if isEnabled && isPlayable {
-                return track
-            }
+        guard let track = try await tracks.firstPlayable() else {
+            throw VideoImportError.videoNotPlayable
         }
 
-        throw VideoImportError.videoNotPlayable
+        return track
     }
 
     private func isValid(_ size: CGSize) -> Bool {

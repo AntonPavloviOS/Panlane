@@ -33,6 +33,7 @@ final class ControlledPlaybackDriver: PlaybackDriving {
     private var position = CMTime.zero
 
     private let channel = AsyncStream<Reply>.makeStream()
+    private let frames = AsyncStream<Frame>.makeStream()
 
     // MARK: - Playback
 
@@ -88,6 +89,44 @@ final class ControlledPlaybackDriver: PlaybackDriving {
             operation: operation,
             reply: reply
         )
+    }
+
+    // MARK: - Preview Frames
+
+    func showFrame(near time: CMTime) async {
+        let finished: Bool = await withCheckedContinuation { reply in
+            if case .terminated = frames.continuation.yield(Frame(time: time, reply: reply)) {
+                reply.resume(returning: false)
+            }
+        }
+
+        if finished && !Task.isCancelled {
+            position = time
+        }
+    }
+
+    func nextFrame() async throws -> Frame {
+        var iterator = frames.stream.makeAsyncIterator()
+
+        let next = await iterator.next()
+
+        return try #require(next)
+    }
+
+    // MARK: - Nested Types
+
+    struct Frame: Sendable {
+
+        // MARK: - Properties
+
+        let time: CMTime
+        let reply: Reply
+
+        // MARK: - Methods
+
+        func finish() {
+            reply.resume(returning: true)
+        }
     }
 
     // MARK: - Controlled Seek

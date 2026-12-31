@@ -1,5 +1,5 @@
 //
-//  ObjectTrackingScreen.swift.swift
+//  ObjectTrackingScreen.swift
 //  Panlane
 //
 //  Created by Anton on 12/24/26.
@@ -15,6 +15,7 @@ struct ObjectTrackingScreen: View {
     let playback: VideoPlaybackViewModel
     let tracking: ObjectTrackingViewModel
     let selection: SubjectSelection?
+    let onClose: () -> Void
 
     // MARK: - Body
 
@@ -32,7 +33,7 @@ struct ObjectTrackingScreen: View {
                         .font(.subheadline)
                         .foregroundStyle(Color(.textSecondary))
                     Spacer(minLength: 0)
-                    Button(action: close) {
+                    Button(action: onClose) {
                         Text(.commonCancel)
                             .frame(maxWidth: .infinity, minHeight: LayoutMetrics.minimumTapTarget)
                             .contentShape(Rectangle())
@@ -58,19 +59,12 @@ struct ObjectTrackingScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if case .ready = tracking.state {
-                    Button(.commonEdit, action: close)
+                    Button(.commonEdit, action: onClose)
                 } else if !tracking.isAnalyzing {
-                    Button(.commonCancel, action: close)
+                    Button(.commonCancel, action: onClose)
                 }
             }
         }
-    }
-
-    // MARK: - Actions
-
-    private func close() {
-        playback.pause()
-        tracking.reset()
     }
 
     // MARK: - Tracking Preview
@@ -110,7 +104,7 @@ struct ObjectTrackingScreen: View {
                         value
                     }
                 }
-                .font(.footnote)
+                .font(Typography.caption)
                 .foregroundStyle(Color(.textSecondary))
                 .multilineTextAlignment(.center)
                 .accessibilityElement(children: .combine)
@@ -138,7 +132,8 @@ struct ObjectTrackingScreen: View {
             canRetry = false
 
         default:
-            message = .objectTrackingErrorMessage
+            message = MediaFailure(error, leftForeground: tracking.leftForeground)?.message
+                ?? .objectTrackingErrorMessage
             canRetry = true
         }
 

@@ -5,7 +5,7 @@
 //  Created by Anton on 12/26/26.
 //
 
-import AVFoundation
+import CoreMedia
 import SwiftUI
 
 struct ReframingPreviewContent: View {
@@ -62,7 +62,7 @@ struct ReframingPreviewContent: View {
                 .padding(.horizontal, Spacing.xLarge)
 
             VideoPlaybackContent(model: model, layout: layout) { mapper in
-                trackingBox(mapper)
+                TrackingBox(model: model, tracking: tracking, mapper: mapper)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -94,28 +94,6 @@ struct ReframingPreviewContent: View {
         }
     }
 
-    // MARK: - Tracking Overlay
-
-    @ViewBuilder
-    private func trackingBox(_ mapper: VideoCoordinateMapper) -> some View {
-        if model.state == .playing {
-            TimelineView(.animation) { _ in
-                box(mapper)
-            }
-        } else if model.state == .paused || model.state == .waiting {
-            box(mapper)
-        }
-    }
-
-    @ViewBuilder
-    private func box(_ mapper: VideoCoordinateMapper) -> some View {
-        if let rect = tracking.rect(at: model.player.currentTime()),
-           let frame = mapper.displayRect(from: rect) {
-            Path { $0.addRect(frame) }
-                .stroke(Color.accentColor, lineWidth: 2)
-        }
-    }
-
     // MARK: - Preview Modes
 
     @ViewBuilder
@@ -123,7 +101,7 @@ struct ReframingPreviewContent: View {
         if preparationFailed {
             VStack(spacing: Spacing.small) {
                 Text(.reframingPreviewUnavailable)
-                    .font(.footnote)
+                    .font(Typography.caption)
                     .multilineTextAlignment(.center)
 
                 Button(.commonRetry) {
@@ -169,6 +147,40 @@ struct ReframingPreviewContent: View {
         } catch {
             guard !Task.isCancelled, aspectRatio == request.aspectRatio else { return }
             preparationFailed = true
+        }
+    }
+}
+
+// MARK: - Tracking Overlay
+
+private struct TrackingBox: View {
+
+    // MARK: - Properties
+
+    let model: VideoPlaybackViewModel
+    let tracking: TrackingTimeline
+    let mapper: VideoCoordinateMapper
+
+    // MARK: - Body
+
+    var body: some View {
+        if model.state == .playing {
+            TimelineView(.animation) { _ in
+                box(at: model.frameTime)
+            }
+        } else if model.state != .preparing {
+            box(at: model.frameTime)
+        }
+    }
+
+    // MARK: - Private Methods
+
+    @ViewBuilder
+    private func box(at time: CMTime) -> some View {
+        if let rect = tracking.rect(at: time),
+           let frame = mapper.displayRect(from: rect) {
+            Path { $0.addRect(frame) }
+                .stroke(Color.accentColor, lineWidth: 2)
         }
     }
 }

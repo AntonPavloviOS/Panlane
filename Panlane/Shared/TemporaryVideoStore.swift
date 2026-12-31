@@ -57,7 +57,7 @@ actor TemporaryVideoStore {
     private let temporaryDirectory: URL
     private let container: URL
     private let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "Panlane",
+        subsystem: Diagnostics.subsystem,
         category: "TemporaryVideoStore"
     )
     private var didCleanUp = false

@@ -29,7 +29,6 @@ enum Typography {
     // MARK: - Static Properties
 
     static let hero: Font = .largeTitle.bold()
-    static let screenTitle: Font = .title3.weight(.semibold)
     static let sectionTitle: Font = .title2.bold()
     static let body: Font = .body
     static let button: Font = .headline
@@ -44,9 +43,6 @@ enum Typography {
         VStack(alignment: .leading, spacing: Spacing.xxLarge) {
             Text("Keep motion in frame.")
                 .font(Typography.hero)
-
-            Text("Select subject")
-                .font(Typography.screenTitle)
 
             Text("Adjust the box")
                 .font(Typography.sectionTitle)

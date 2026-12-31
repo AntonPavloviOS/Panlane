@@ -23,6 +23,7 @@ protocol PlaybackDriving: AnyObject {
     func play()
     func pause()
     func seekPrecisely(to time: CMTime) async -> Bool
+    func showFrame(near time: CMTime) async
     func cancelSeeking()
 }
 
@@ -51,6 +52,15 @@ extension AVPlayer: PlaybackDriving {
             to: time,
             toleranceBefore: .zero,
             toleranceAfter: .zero
+        )
+    }
+
+    func showFrame(near time: CMTime) async {
+        let tolerance = CMTime(value: 1, timescale: 10)
+        _ = await seek(
+            to: time,
+            toleranceBefore: tolerance,
+            toleranceAfter: tolerance
         )
     }
 

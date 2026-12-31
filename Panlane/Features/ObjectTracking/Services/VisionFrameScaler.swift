@@ -21,7 +21,7 @@ nonisolated final class VisionFrameScaler: Sendable {
     // MARK: - Static Properties
 
     private static let events = OSSignposter(
-        subsystem: Bundle.main.bundleIdentifier ?? "Panlane",
+        subsystem: Diagnostics.subsystem,
         category: "PanlaneVision"
     )
 

@@ -45,6 +45,20 @@ nonisolated struct SubjectSelection: Equatable, Sendable {
         self.frameTime = frameTime
     }
 
+    // MARK: - Timing
+
+    func anchored(from start: CMTime, to end: CMTime) -> Self? {
+        guard start.isNumeric, end.isNumeric, start < end, frameTime < end else { return nil }
+
+        let finest: CMTimeScale = 120_000
+        let scale = end.timescale >= finest
+            ? end.timescale
+            : end.timescale * ((finest - 1 + end.timescale) / end.timescale)
+
+        let time = frameTime.convertScale(scale, method: .roundTowardZero)
+        return Self(normalizedRect: normalizedRect, frameTime: max(time, start))
+    }
+
     // MARK: - Movement
 
     func moved(by translation: CGSize) -> Self {

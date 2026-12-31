@@ -101,10 +101,24 @@ struct VideoPlaybackViewModelTests {
         #expect(viewModel.player.rate == 0)
     }
 
+    // MARK: - Audio
+
+    @Test("The audio session is ready before playback and released after it")
+    func audioSession() async {
+        let audio = AudioSessionRecorder()
+        let viewModel = makeViewModel(audio: audio)
+
+        await viewModel.observePlayback()
+
+        let calls = await audio.history.calls
+        #expect(calls == ["prepare", "release"])
+    }
+
     // MARK: - Helpers
 
     private func makeViewModel(
-        driver: any PlaybackDriving = AVPlayer()
+        driver: any PlaybackDriving = AVPlayer(),
+        audio: any PlaybackAudioManaging = AudioSessionRecorder()
     ) -> VideoPlaybackViewModel {
         let video = ImportedVideo(
             source: .sample(
@@ -126,8 +140,41 @@ struct VideoPlaybackViewModelTests {
 
         return VideoPlaybackViewModel(
             video: video,
-            driver: driver
+            driver: driver,
+            audio: audio
         )
+    }
+}
+
+private nonisolated struct AudioSessionRecorder: PlaybackAudioManaging {
+
+    // MARK: - Properties
+
+    let history = AudioSessionHistory()
+
+    // MARK: - Methods
+
+    @concurrent
+    func prepare(for source: ImportedVideo.Source) async {
+        await history.record("prepare")
+    }
+
+    @concurrent
+    func release() async {
+        await history.record("release")
+    }
+}
+
+private actor AudioSessionHistory {
+
+    // MARK: - Properties
+
+    private(set) var calls: [String] = []
+
+    // MARK: - Methods
+
+    func record(_ call: String) {
+        calls.append(call)
     }
 }
 

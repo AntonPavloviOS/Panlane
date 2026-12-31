@@ -82,7 +82,7 @@ nonisolated struct ReframingPreview: Sendable {
             if let knownVideoTrackEnd {
                 end = knownVideoTrackEnd
             } else {
-                end = try await VideoFrameReader().videoTrackEnd(in: video, from: tracking.start)
+                end = try await VideoFrameReader().bounds(of: video).end
             }
         }
 
