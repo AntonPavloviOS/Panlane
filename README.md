@@ -24,7 +24,7 @@ Coming soon to the App Store.
   </tr>
 </table>
 
-<a href="https://youtu.be/p6PaB9rBKpU"><img src="docs/assets/Panlane-Preview.webp" width="800" alt="Panlane keeps a motocross rider in frame as the format changes from 9:16 to 4:5 and 1:1"></a>
+<a href="https://youtu.be/p6PaB9rBKpU"><img src="docs/assets/Panlane-Preview.gif" width="800" alt="Panlane keeps a motocross rider in frame as the format changes from 9:16 to 4:5 and 1:1"></a>
 
 [Watch the full demo on YouTube](https://youtu.be/p6PaB9rBKpU)
 
