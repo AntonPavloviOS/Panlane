@@ -26,24 +26,16 @@ struct ObjectTrackingScreen: View {
                 EmptyView()
 
             case .analyzing:
-                VStack(spacing: Spacing.medium) {
-                    Spacer(minLength: 0)
-                    CircularProgressView(progress: tracking.progress, title: .objectTrackingAnalyzing)
-                    Text(.objectTrackingOnDevice)
-                        .font(.subheadline)
-                        .foregroundStyle(Color(.textSecondary))
-                    Spacer(minLength: 0)
-                    Button(action: onClose) {
-                        Text(.commonCancel)
-                            .frame(maxWidth: .infinity, minHeight: LayoutMetrics.minimumTapTarget)
-                            .contentShape(Rectangle())
+                GeometryReader { geometry in
+                    HStack(spacing: 0) {
+                        if let videoWidth = geometry.splitLeadingWidth {
+                            selectedFrame
+                                .frame(width: videoWidth)
+                        }
+
+                        analysis
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color(.textSecondary))
-                    .padding(.bottom, Spacing.xxLarge)
                 }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, Spacing.xLarge)
 
             case .ready(let timeline):
                 preview(timeline)
@@ -65,6 +57,44 @@ struct ObjectTrackingScreen: View {
                 }
             }
         }
+    }
+
+    // MARK: - Analysis
+
+    private var selectedFrame: some View {
+        VideoPlaybackContent(model: playback) { mapper in
+            if let selection,
+               let frame = mapper.displayRect(from: selection.normalizedRect) {
+                Rectangle()
+                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                    .frame(width: frame.width, height: frame.height)
+                    .position(x: frame.midX, y: frame.midY)
+            }
+        }
+        .disabled(true)
+        .accessibilityHidden(true)
+    }
+
+    private var analysis: some View {
+        VStack(spacing: Spacing.medium) {
+            Spacer(minLength: 0)
+            CircularProgressView(progress: tracking.progress, title: .objectTrackingAnalyzing)
+            Text(.objectTrackingOnDevice)
+                .font(.subheadline)
+                .foregroundStyle(Color(.textSecondary))
+            Spacer(minLength: 0)
+            Button(action: onClose) {
+                Text(.commonCancel)
+                    .frame(maxWidth: .infinity, minHeight: LayoutMetrics.minimumTapTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color(.textSecondary))
+            .padding(.bottom, Spacing.xxLarge)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, Spacing.xLarge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - Tracking Preview

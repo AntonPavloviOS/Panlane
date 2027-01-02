@@ -31,6 +31,7 @@ struct VideoExportSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric private var sheetHeight: CGFloat = 420
     @State private var model = VideoExportViewModel()
 
     // MARK: - Computed Properties
@@ -82,7 +83,7 @@ struct VideoExportSheet: View {
             }
         }
         .frame(maxHeight: .infinity)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.height(sheetHeight), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color(.appBackground))
         .interactiveDismissDisabled(model.isBusy)

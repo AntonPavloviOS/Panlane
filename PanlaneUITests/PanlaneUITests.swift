@@ -22,8 +22,10 @@ final class PanlaneUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        XCTAssertTrue(app.buttons["Choose video"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Try sample video"].exists)
+        let chooseVideo = app.buttons["Choose video"]
+        XCTAssertTrue(chooseVideo.waitForExistence(timeout: 10))
+        XCTAssertTrue(chooseVideo.isHittable)
+        XCTAssertTrue(app.buttons["Try sample video"].isHittable)
     }
 
     @MainActor
