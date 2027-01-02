@@ -128,32 +128,43 @@ struct VideoPlaybackScreen: View {
         let canSelect = model.state == .paused ||
             model.state == .playing
 
-        return VStack(spacing: Spacing.small) {
-            VideoPlaybackContent(model: model) { mapper in
-                SubjectSelectionOverlay(
-                    mapper: mapper,
-                    selection: $selection
-                ) { rect in
-                    guard let time = model.pauseAndGetCurrentTime() else {
-                        return
+        return GeometryReader { geometry in
+            let videoWidth = geometry.splitLeadingWidth
+            let layout = videoWidth == nil
+                ? AnyLayout(VStackLayout(spacing: Spacing.small))
+                : AnyLayout(HStackLayout(spacing: 0))
+
+            layout {
+                VideoPlaybackContent(model: model) { mapper in
+                    SubjectSelectionOverlay(
+                        mapper: mapper,
+                        selection: $selection
+                    ) { rect in
+                        guard let time = model.pauseAndGetCurrentTime() else {
+                            return
+                        }
+
+                        selection = SubjectSelection(
+                            normalizedRect: rect,
+                            frameTime: time
+                        )
                     }
-
-                    selection = SubjectSelection(
-                        normalizedRect: rect,
-                        frameTime: time
-                    )
+                    .allowsHitTesting(canSelect)
+                    .accessibilityHidden(!canSelect)
                 }
-                .allowsHitTesting(canSelect)
-                .accessibilityHidden(!canSelect)
+                .frame(width: videoWidth)
+
+                VStack(spacing: Spacing.small) {
+                    SubjectSelectionInstructions(
+                        hasSelection: selection != nil,
+                        isAtEnd: model.state == .ended,
+                        centersInstructions: !video.isLandscape || videoWidth != nil
+                    )
+
+                    selectionActionButton(model)
+                }
             }
-
-            SubjectSelectionInstructions(
-                hasSelection: selection != nil,
-                isAtEnd: model.state == .ended,
-                centersInstructions: !video.isLandscape
-            )
-
-            selectionActionButton(model)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

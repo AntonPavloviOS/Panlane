@@ -14,6 +14,7 @@ struct AboutSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric private var sheetHeight: CGFloat = 352
 
     // MARK: - Computed Properties
 
@@ -45,7 +46,7 @@ struct AboutSheet: View {
                 .padding(.vertical, Spacing.small)
                 .background(Color(.appBackground))
         }
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.fraction(0.42), .large])
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(sheetHeight), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color(.appBackground))
     }

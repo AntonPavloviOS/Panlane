@@ -9,6 +9,11 @@ import SwiftUI
 
 struct HomeView: View {
 
+    // MARK: - Static Properties
+
+    private nonisolated static let minimumHeroHeight: CGFloat = 200
+    private nonisolated static let textAndActionsHeight: CGFloat = 330
+
     // MARK: - Properties
 
     var onChooseVideo: (() -> Void)?
@@ -22,34 +27,16 @@ struct HomeView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                        .padding(.horizontal, Spacing.xLarge)
+            if let leadingWidth = geometry.splitLeadingWidth {
+                HStack(spacing: 0) {
+                    HomeHeroView(fadedEdges: .trailing)
+                        .frame(width: leadingWidth)
 
-                    Spacer(minLength: 0)
-
-                    HomeHeroView()
-
-                    description
-                        .padding(.horizontal, Spacing.xLarge)
-
-                    Spacer(minLength: Spacing.xxLarge)
-
-                    actions
-                        .padding(.horizontal, Spacing.xLarge)
-
-                    Spacer(minLength: Spacing.large)
+                    content(in: geometry, showsHero: false)
                 }
-                .padding(.top, Spacing.medium)
-                .padding(.bottom, Spacing.xSmall)
-                .frame(
-                    maxWidth: .infinity,
-                    minHeight: geometry.size.height,
-                    alignment: .topLeading
-                )
+            } else {
+                content(in: geometry, showsHero: true)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
         .background(Color(.appBackground).ignoresSafeArea())
         .preferredColorScheme(.dark)
@@ -119,11 +106,63 @@ struct HomeView: View {
             .disabled(onTrySampleVideo == nil)
         }
     }
+
+    // MARK: - Methods
+
+    nonisolated static func heroHeight(in size: CGSize) -> CGFloat {
+        min(size.width, max(minimumHeroHeight, size.height - textAndActionsHeight))
+    }
+
+    // MARK: - Private Methods
+
+    private func content(
+        in geometry: GeometryProxy,
+        showsHero: Bool
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                    .padding(.horizontal, Spacing.xLarge)
+
+                Spacer(minLength: 0)
+
+                if showsHero {
+                    HomeHeroView(fadedEdges: geometry.insetSides)
+                        .frame(height: Self.heroHeight(in: geometry.size))
+                }
+
+                description
+                    .padding(.horizontal, Spacing.xLarge)
+
+                Spacer(minLength: Spacing.xxLarge)
+
+                actions
+                    .padding(.horizontal, Spacing.xLarge)
+
+                Spacer(minLength: Spacing.large)
+            }
+            .padding(.top, Spacing.medium)
+            .padding(.bottom, Spacing.xSmall)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: geometry.size.height,
+                alignment: .topLeading
+            )
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
 }
 
 // MARK: - Previews
 
 #Preview("Home") {
+    HomeView(
+        onChooseVideo: {},
+        onTrySampleVideo: {}
+    )
+}
+
+#Preview("Home - Wide", traits: .fixedLayout(width: 951, height: 669)) {
     HomeView(
         onChooseVideo: {},
         onTrySampleVideo: {}
